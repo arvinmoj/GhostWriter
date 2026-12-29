@@ -17,6 +17,11 @@ pub mod tray;
 
 use std::fs;
 
+/// Log filters used when `RUST_LOG` is not set. The PulseAudio client logs an
+/// error, "Client disconnected", each time the microphone is closed normally.
+/// Real microphone failures are reported by `audio`.
+const DEFAULT_LOG: &str = "info,pulseaudio::client::reactor=off";
+
 /// A logger for `RUST_LOG`-style filters, except that enigo is always limited
 /// to warnings: at debug level it logs the text it types.
 fn logger(filters: &str) -> env_logger::Builder {
@@ -53,10 +58,31 @@ mod tests {
             .build();
         assert!(logger.enabled(&own));
     }
+
+    #[test]
+    fn default_logging_hides_only_the_pulseaudio_reactor() {
+        let enabled = |filters, target, level| {
+            let metadata = Metadata::builder().target(target).level(level).build();
+            super::logger(filters).build().enabled(&metadata)
+        };
+        let reactor = "pulseaudio::client::reactor";
+        assert!(!enabled(super::DEFAULT_LOG, reactor, Level::Error));
+        assert!(enabled(
+            super::DEFAULT_LOG,
+            "pulseaudio::client",
+            Level::Error
+        ));
+        assert!(enabled(
+            super::DEFAULT_LOG,
+            "ghostwriter_lib::audio",
+            Level::Info
+        ));
+        assert!(enabled("info", reactor, Level::Error));
+    }
 }
 
 pub fn run() {
-    logger(&std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into())).init();
+    logger(&std::env::var("RUST_LOG").unwrap_or_else(|_| DEFAULT_LOG.into())).init();
 
     log::info!("Starting GhostWriter v{}", env!("CARGO_PKG_VERSION"));
 
