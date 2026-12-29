@@ -38,3 +38,5 @@ docs/
 *~
 .DS_Store
 Thumbs.db
+# Dictation models (npm run fetch-models)
+src-tauri/models/
