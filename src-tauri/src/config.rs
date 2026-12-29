@@ -3,6 +3,7 @@ use log;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
+use tauri_plugin_global_shortcut::Shortcut;
 use url::Url;
 
 const CONFIG_DIR: &str = "ghostwriter";
@@ -34,6 +35,60 @@ impl Default for HotkeyConfig {
     }
 }
 
+fn default_dictation_hotkey() -> HotkeyConfig {
+    HotkeyConfig {
+        modifiers: vec!["ctrl".to_string()],
+        key: "space".to_string(),
+    }
+}
+
+fn default_dictation_model() -> String {
+    "en-fa".to_string()
+}
+
+fn default_dictation_language() -> String {
+    "auto".to_string()
+}
+
+/// Lets a partial `dictation.hotkey` block fall back to the default per field.
+fn deserialize_dictation_hotkey<'de, D>(d: D) -> Result<HotkeyConfig, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    struct Partial {
+        modifiers: Option<Vec<String>>,
+        key: Option<String>,
+    }
+    let p = Partial::deserialize(d)?;
+    let def = default_dictation_hotkey();
+    Ok(HotkeyConfig {
+        modifiers: p.modifiers.unwrap_or(def.modifiers),
+        key: p.key.unwrap_or(def.key),
+    })
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(default)]
+pub struct DictationConfig {
+    pub enabled: bool,
+    #[serde(deserialize_with = "deserialize_dictation_hotkey")]
+    pub hotkey: HotkeyConfig,
+    pub model: String,
+    pub language: String,
+}
+
+impl Default for DictationConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            hotkey: default_dictation_hotkey(),
+            model: default_dictation_model(),
+            language: default_dictation_language(),
+        }
+    }
+}
+
 #[derive(Debug, Default, Serialize, Deserialize, Clone, PartialEq)]
 pub enum Provider {
     #[default]
@@ -56,6 +111,8 @@ pub struct Settings {
     pub first_run: bool,
     #[serde(default)]
     pub provider: Provider,
+    #[serde(default)]
+    pub dictation: DictationConfig,
 }
 
 impl Default for Settings {
@@ -70,6 +127,7 @@ impl Default for Settings {
             api_base_url: None,
             first_run: true,
             provider: Provider::default(),
+            dictation: DictationConfig::default(),
         }
     }
 }
@@ -177,6 +235,40 @@ fn parse_settings(content: &str) -> Result<Settings, ConfigError> {
             e.column()
         ))
     })
+}
+
+fn parse_shortcut(hotkey: &HotkeyConfig) -> Result<Shortcut, String> {
+    crate::hotkey::hotkey_config_to_shortcut(hotkey)
+        .parse::<Shortcut>()
+        .map_err(|e| e.to_string())
+}
+
+/// Whether dictation is enabled and its hotkey can be used: it must parse and
+/// differ from the rewrite hotkey. Leaves `enabled` alone, because startup may
+/// save the settings.
+pub fn dictation_usable(settings: &Settings) -> bool {
+    if !settings.dictation.enabled {
+        return false;
+    }
+    let dictation = match parse_shortcut(&settings.dictation.hotkey) {
+        Ok(s) => s,
+        Err(e) => {
+            log::error!(
+                "Dictation disabled: dictation.hotkey is not a valid shortcut ({}). The rewrite hotkey is unaffected.",
+                e
+            );
+            return false;
+        }
+    };
+    if let Ok(rewrite) = parse_shortcut(&settings.hotkey) {
+        if rewrite == dictation {
+            log::error!(
+                "Dictation disabled: dictation.hotkey is the same as the rewrite hotkey. Choose a different key combination."
+            );
+            return false;
+        }
+    }
+    true
 }
 
 /// Result of loading settings at startup.
@@ -454,6 +546,7 @@ mod tests {
             api_base_url: Some("https://opencode.ai/zen/v1/chat/completions".to_string()),
             first_run: false,
             provider: Provider::OpenRouter,
+            dictation: DictationConfig::default(),
         };
 
         let json = serde_json::to_string_pretty(&s).unwrap();
@@ -495,6 +588,7 @@ mod tests {
             api_base_url: None,
             first_run: false,
             provider: Provider::OpenRouter,
+            dictation: DictationConfig::default(),
         };
 
         save_settings_at(&path, &settings).unwrap();
@@ -557,6 +651,7 @@ mod tests {
             api_base_url: None,
             first_run: false,
             provider: Provider::OpenRouter,
+            dictation: DictationConfig::default(),
         };
 
         let display = s.to_string();
@@ -753,9 +848,147 @@ mod tests {
         assert_eq!(loaded.model, "gemini-2.0-flash");
     }
 
-    // ---- an unparsable config must never be overwritten ----
+    // ---- dictation config ----
 
     const OLD_CONFIG: &str = r#"{"model":"m","instruction_file":"/tmp/i.md","hotkey":{"modifiers":["ctrl"],"key":"r"},"proxy_url":null,"api_base_url":null,"first_run":false}"#;
+
+    fn config_with_dictation(dictation_json: &str) -> String {
+        OLD_CONFIG.replacen(
+            "\"first_run\":false",
+            &format!("\"first_run\":false,\"dictation\":{dictation_json}"),
+            1,
+        )
+    }
+
+    #[test]
+    fn test_old_config_without_dictation_loads_disabled() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, OLD_CONFIG).unwrap();
+        let loaded = load_settings_at(&path).unwrap();
+        assert!(!loaded.dictation.enabled);
+        assert_eq!(loaded.dictation.model, "en-fa");
+        assert_eq!(loaded.dictation.language, "auto");
+        assert_eq!(loaded.dictation.hotkey.modifiers, vec!["ctrl".to_string()]);
+        assert_eq!(loaded.dictation.hotkey.key, "space");
+    }
+
+    #[test]
+    fn test_partial_dictation_block_gets_defaults() {
+        let (_dir, path) = temp_config_path();
+        fs::write(
+            &path,
+            config_with_dictation(r#"{"enabled":true,"language":"fa"}"#),
+        )
+        .unwrap();
+        let loaded = load_settings_at(&path).unwrap();
+        assert!(loaded.dictation.enabled);
+        assert_eq!(loaded.dictation.language, "fa");
+        assert_eq!(loaded.dictation.model, "en-fa");
+        assert_eq!(loaded.dictation.hotkey.key, "space");
+    }
+
+    #[test]
+    fn test_partial_dictation_hotkey_gets_defaults() {
+        let (_dir, path) = temp_config_path();
+        fs::write(
+            &path,
+            config_with_dictation(r#"{"enabled":true,"hotkey":{"key":"f9"}}"#),
+        )
+        .unwrap();
+        let loaded = load_settings_at(&path).unwrap();
+        assert_eq!(loaded.dictation.hotkey.key, "f9");
+        assert_eq!(loaded.dictation.hotkey.modifiers, vec!["ctrl".to_string()]);
+    }
+
+    #[test]
+    fn test_dictation_roundtrip() {
+        let (_dir, path) = temp_config_path();
+        let s = Settings {
+            first_run: false,
+            dictation: DictationConfig {
+                enabled: true,
+                hotkey: HotkeyConfig {
+                    modifiers: vec!["alt".to_string()],
+                    key: "d".to_string(),
+                },
+                model: "fa".to_string(),
+                language: "fa".to_string(),
+            },
+            ..Settings::default()
+        };
+        save_settings_at(&path, &s).unwrap();
+        let loaded = load_settings_at(&path).unwrap();
+        assert!(loaded.dictation.enabled);
+        assert_eq!(loaded.dictation.hotkey.modifiers, vec!["alt".to_string()]);
+        assert_eq!(loaded.dictation.hotkey.key, "d");
+        assert_eq!(loaded.dictation.model, "fa");
+        assert_eq!(loaded.dictation.language, "fa");
+    }
+
+    #[test]
+    fn test_default_settings_serialize_dictation_disabled() {
+        let v = serde_json::to_value(Settings::default()).unwrap();
+        assert_eq!(v["dictation"]["enabled"], false);
+        assert_eq!(v["dictation"]["model"], "en-fa");
+        assert_eq!(v["dictation"]["language"], "auto");
+        assert_eq!(v["dictation"]["hotkey"]["key"], "space");
+    }
+
+    fn config_with_dictation_hotkey(mods: &str, key: &str) -> String {
+        config_with_dictation(&format!(
+            r#"{{"enabled":true,"hotkey":{{"modifiers":{mods},"key":"{key}"}}}}"#
+        ))
+    }
+
+    #[test]
+    fn test_unparsable_dictation_hotkey_disables_dictation_only() {
+        let (_dir, path) = temp_config_path();
+        fs::write(
+            &path,
+            config_with_dictation_hotkey(r#"["ctrl"]"#, "notakey"),
+        )
+        .unwrap();
+        let loaded = load_settings_at(&path).unwrap();
+        assert!(!dictation_usable(&loaded));
+        assert_eq!(loaded.hotkey.key, "r");
+        assert_eq!(loaded.hotkey.modifiers, vec!["ctrl".to_string()]);
+
+        // Startup saves the settings when it converts a raw API key.
+        save_settings_at(&path, &loaded).unwrap();
+        assert!(load_settings_at(&path).unwrap().dictation.enabled);
+    }
+
+    #[test]
+    fn test_dictation_hotkey_equal_to_rewrite_hotkey_disables_dictation() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, config_with_dictation_hotkey(r#"["ctrl"]"#, "r")).unwrap();
+        let loaded = load_settings_at(&path).unwrap();
+        assert!(!dictation_usable(&loaded));
+        assert_eq!(loaded.hotkey.key, "r");
+    }
+
+    #[test]
+    fn test_dictation_hotkey_equal_ignoring_case_and_order_disables_dictation() {
+        let (_dir, path) = temp_config_path();
+        let json = OLD_CONFIG
+            .replace(r#""modifiers":["ctrl"]"#, r#""modifiers":["ctrl","shift"]"#)
+            .replacen(
+                "\"first_run\":false",
+                r#""first_run":false,"dictation":{"enabled":true,"hotkey":{"modifiers":["Shift","CTRL"],"key":"R"}}"#,
+                1,
+            );
+        fs::write(&path, json).unwrap();
+        assert!(!dictation_usable(&load_settings_at(&path).unwrap()));
+    }
+
+    #[test]
+    fn test_valid_distinct_dictation_hotkey_stays_enabled() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, config_with_dictation_hotkey(r#"["ctrl"]"#, "space")).unwrap();
+        assert!(dictation_usable(&load_settings_at(&path).unwrap()));
+    }
+
+    // ---- an unparsable config must never be overwritten ----
 
     const BROKEN: &str = "{ \"model\": \"secret-model-xyz\", \"hotkey\": oops }";
 
@@ -809,6 +1042,7 @@ mod tests {
         fs::write(&path, BROKEN).unwrap();
         let startup = load_for_startup_at(&path);
         assert!(startup.settings.first_run);
+        assert!(!startup.settings.dictation.enabled);
         let err = startup.parse_error.expect("parse error reported");
         assert!(!err.contains("secret-model-xyz"));
         assert_eq!(fs::read_to_string(&path).unwrap(), BROKEN);
