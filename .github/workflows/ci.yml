@@ -64,6 +64,10 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      # The Tauri build script fails if a bundled resource is missing.
+      - name: Fetch dictation models
+        run: npm run fetch-models
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
@@ -73,6 +77,7 @@ jobs:
             curl \
             wget \
             file \
+            libasound2-dev \
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
