@@ -11,7 +11,7 @@
     "build:macos": "tauri build && scripts/sign_macos.sh"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.2.0"
+    "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.2.0",
