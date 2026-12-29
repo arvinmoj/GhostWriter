@@ -97,6 +97,12 @@ jobs:
           projectPath: src-tauri
           args: --target ${{ matrix.target }}
 
+      # The source archive is made from the committed lockfile, so it must be
+      # the one that was built.
+      - name: Check that Cargo.lock was not changed
+        shell: bash
+        run: git diff --exit-code -- src-tauri/Cargo.lock
+
       - name: Sign macOS app (ad-hoc)
         if: startsWith(matrix.os, 'macos')
         env:
@@ -115,9 +121,45 @@ jobs:
             src-tauri/target/${{ matrix.target }}/release/bundle/**/*.AppImage
           if-no-files-found: warn
 
+  source:
+    name: 📦 Corresponding source (GPL-3.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Check release notes and version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          test -f ".github/release-notes/${GITHUB_REF_NAME}.md"
+          grep -q "\"version\": \"${GITHUB_REF_NAME#v}\"" src-tauri/tauri.conf.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.2
+        with:
+          node-version: '20'
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: stable
+
+      - name: Fetch dictation models
+        run: npm run fetch-models
+
+      - name: Pack source
+        run: bash scripts/make-source-archive.sh source-archive
+
+      - name: Upload source
+        uses: actions/upload-artifact@5d5d22a31266ced268874388b861e4b58bb5c2f3 # v4.3.1
+        with:
+          name: ghostwriter-source
+          path: source-archive/*.tar.gz
+          if-no-files-found: error
+
   release:
     name: 🎉 Create GitHub Release
-    needs: build
+    needs: [build, source]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/')
     timeout-minutes: 10
@@ -134,6 +176,7 @@ jobs:
         with:
           files: artifacts/**/*
           draft: ${{ inputs.draft_release != false }}
+          body_path: .github/release-notes/${{ github.ref_name }}.md
           generate_release_notes: true
           token: ${{ secrets.GITHUB_TOKEN }}
 

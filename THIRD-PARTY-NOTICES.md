@@ -11,6 +11,9 @@ warranty.
 Whoever distributes such a build must also provide its complete corresponding
 source: GhostWriter's source at the revision that was built, from
 https://github.com/arvinmoj/GhostWriter, and TinyASR at the commit below.
+Official releases attach all of it, with every Rust dependency and the models,
+as `GhostWriter_<version>_source.tar.gz` at
+https://github.com/arvinmoj/GhostWriter/releases.
 
 To build without TinyASR and the models, under MIT terms only:
 

@@ -122,15 +122,15 @@ To add a provider, update `Provider` in `config.rs`, the client and `ApiClient` 
 
 ## Releases
 
-- Set the same version in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`. They currently disagree: `package.json` says 0.12.0 and the other two say 1.0.0.
+- Set the same version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then run `cargo check` to update `src-tauri/Cargo.lock`.
+- Write `.github/release-notes/v<version>.md` before tagging; the release fails without it.
+- Run the Release workflow by hand on `main` first. It builds everything and publishes nothing.
 - Pushing a `v*` tag runs `release.yml`: builds for Linux x64, macOS arm64 and x64, and Windows x64, then a GitHub release and a Homebrew cask update. Never push a tag unless asked.
 - macOS builds are ad-hoc signed by `scripts/sign_macos.sh`, which needs `TARGET` and looks under `src-tauri/target/$TARGET/`. `npm run build:macos` sets neither `TARGET` nor `--target`, so its signing step fails unless you supply both.
-
-- Builds with dictation link TinyASR and ship its models, so they are distributed under GPL-3.0 terms; the source stays MIT. Whoever publishes one must also provide the corresponding source, which `release.yml` doesn't attach. See `THIRD-PARTY-NOTICES.md`.
+- Builds with dictation link TinyASR and ship its models, so they are distributed under GPL-3.0 terms; the source stays MIT. Whoever publishes one must also provide the corresponding source; `release.yml` attaches it, packed by `scripts/make-source-archive.sh`. `Cargo.lock` is committed so that it matches the installers. See `THIRD-PARTY-NOTICES.md`.
 
 ## Known mismatches
 
 - Default hotkey: the code uses Ctrl+R (Cmd+R on macOS). The README and tray tooltip say Shift is included.
 - The README gives `%APPDATA%\ghostwriter` for Windows; the code doesn't use it.
 - The README links to `CONTRIBUTING.md`, which doesn't exist.
-- `Cargo.lock` is gitignored, so dependency versions can differ between builds.
