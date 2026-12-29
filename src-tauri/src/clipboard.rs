@@ -11,6 +11,16 @@ fn get_clipboard() -> Result<std::sync::MutexGuard<'static, Option<Clipboard>>, 
     Ok(guard)
 }
 
+/// Runs `f` on the shared clipboard connection.
+#[cfg(all(feature = "dictation", target_os = "linux"))]
+pub(crate) fn with<T>(
+    f: impl FnOnce(&mut Clipboard) -> Result<T, arboard::Error>,
+) -> Result<T, String> {
+    let mut guard = get_clipboard().map_err(|e| e.to_string())?;
+    let clipboard = guard.as_mut().ok_or("Clipboard not initialized")?;
+    f(clipboard).map_err(|e| e.to_string())
+}
+
 pub fn read_clipboard() -> Result<String, ClipboardError> {
     let mut guard = get_clipboard()?;
     let clipboard = guard

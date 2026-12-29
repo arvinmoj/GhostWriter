@@ -48,6 +48,9 @@ pub fn classify(err: &str) -> (&'static str, String) {
         ("Microphone permission denied", err.to_string())
     } else if lower.contains("microphone") {
         ("Microphone error", err.to_string())
+    // Before "clipboard" and "config", which these errors can mention.
+    } else if lower.contains("dictat") {
+        ("Dictation error", err.to_string())
     } else if lower.contains("clipboard") {
         ("Clipboard error", err.to_string())
     } else if lower.contains("config") {
@@ -177,6 +180,17 @@ mod tests {
             ),
         ] {
             assert_eq!(classify(err).0, title, "{err}");
+        }
+    }
+
+    #[test]
+    fn classify_dictation_errors_even_if_they_name_the_config_directory() {
+        for err in [
+            "Dictation failed: x",
+            "Dictation model file en-fa.tzf not found in: /home/u/.config/ghostwriter/models",
+            "Dictated text not inserted: x. It is on the clipboard.",
+        ] {
+            assert_eq!(classify(err).0, "Dictation error", "{err}");
         }
     }
 

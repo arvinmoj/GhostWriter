@@ -6,17 +6,57 @@ pub mod clipboard;
 pub mod config;
 #[cfg(feature = "dictation")]
 pub mod dictation;
+#[cfg(feature = "dictation")]
+pub mod hold_to_talk;
 pub mod hotkey;
+#[cfg(feature = "dictation")]
+mod insert;
 pub mod instructions;
 pub mod notify;
 pub mod tray;
 
 use std::fs;
 
+/// A logger for `RUST_LOG`-style filters, except that enigo is always limited
+/// to warnings: at debug level it logs the text it types.
+fn logger(filters: &str) -> env_logger::Builder {
+    let filters: Vec<&str> = filters
+        .split(',')
+        .filter(|f| !f.trim().starts_with("enigo"))
+        .collect();
+    let mut builder = env_logger::Builder::new();
+    builder
+        .parse_filters(&filters.join(","))
+        .filter_module("enigo", log::LevelFilter::Warn)
+        .format_timestamp_millis();
+    builder
+}
+
+#[cfg(test)]
+mod tests {
+    use log::{Level, Log, Metadata};
+
+    #[test]
+    fn debug_logging_leaves_out_enigo_which_logs_the_text_it_types() {
+        for filters in ["debug", "enigo=trace", "enigo::platform=debug,debug"] {
+            let logger = super::logger(filters).build();
+            let enabled = |target, level| {
+                logger.enabled(&Metadata::builder().target(target).level(level).build())
+            };
+            assert!(!enabled("enigo", Level::Debug), "{filters}");
+            assert!(!enabled("enigo::platform", Level::Debug), "{filters}");
+        }
+        let logger = super::logger("debug").build();
+        let own = Metadata::builder()
+            .target("ghostwriter_lib")
+            .level(Level::Debug)
+            .build();
+        assert!(logger.enabled(&own));
+    }
+}
+
 pub fn run() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
-        .format_timestamp_millis()
-        .init();
+    logger(&std::env::var("RUST_LOG").unwrap_or_else(|_| "info".into())).init();
 
     log::info!("Starting GhostWriter v{}", env!("CARGO_PKG_VERSION"));
 
@@ -85,6 +125,11 @@ pub fn run() {
 
             if let Err(e) = hotkey::init(app.handle(), &_settings) {
                 log::error!("Failed to initialize hotkey: {}", e);
+            }
+
+            #[cfg(feature = "dictation")]
+            if config::dictation_usable(&_settings) {
+                hold_to_talk::init(app.handle(), &_settings.dictation);
             }
 
             if let Err(e) = tray::create_tray(app) {

@@ -16,7 +16,7 @@ tauri-build = { version = "2", features = [] }
 [features]
 default = ["dictation"]
 # Offline speech to text. Binaries built with it link TinyASR (GPL-3.0-or-later).
-dictation = ["dep:tinyasr", "dep:cpal", "dep:rubato"]
+dictation = ["dep:tinyasr", "dep:cpal", "dep:rubato", "dep:x11rb"]
 
 [dependencies]
 tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "39021c5372df3d311c9968583c60331e03ab097b", optional = true }
@@ -44,6 +44,9 @@ url = "2"
 [target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = "0.24"
 core-foundation = "0.10"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13", optional = true }
 
 [dev-dependencies]
 tempfile = "3"

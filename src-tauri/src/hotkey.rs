@@ -2,7 +2,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-static PROCESSING: AtomicBool = AtomicBool::new(false);
+pub(crate) static PROCESSING: AtomicBool = AtomicBool::new(false);
+
+/// Holds a busy flag, such as `PROCESSING`, and clears it when dropped, also
+/// on an error or a panic.
+pub(crate) struct Busy(&'static AtomicBool);
+
+impl Busy {
+    /// `None` if something else holds the flag.
+    pub(crate) fn acquire(flag: &'static AtomicBool) -> Option<Self> {
+        (!flag.swap(true, Ordering::SeqCst)).then(|| Self(flag))
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
 
 #[cfg(target_os = "macos")]
 #[allow(dead_code)]
@@ -75,14 +92,17 @@ pub fn register_hotkey(app: &AppHandle, shortcut: &str) -> Result<(), String> {
 
     app.global_shortcut()
         .on_shortcut(parsed, move |app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed && !PROCESSING.swap(true, Ordering::SeqCst) {
+            if event.state != ShortcutState::Pressed {
+                return;
+            }
+            if let Some(busy) = Busy::acquire(&PROCESSING) {
                 let app = app.clone();
                 std::thread::spawn(move || {
+                    let _busy = busy;
                     if let Err(e) = process_text(&app) {
                         let (title, body) = crate::notify::classify(&e);
                         crate::notify::error(&app, title, &body);
                     }
-                    PROCESSING.store(false, Ordering::SeqCst);
                 });
             }
         })
@@ -447,6 +467,25 @@ mod tests {
     #[test]
     fn test_processing_flag_default_is_false() {
         assert!(!PROCESSING.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn busy_excludes_others_until_dropped_even_by_a_panic() {
+        static FLAG: AtomicBool = AtomicBool::new(false);
+        let busy = Busy::acquire(&FLAG).unwrap();
+        assert!(Busy::acquire(&FLAG).is_none());
+        assert!(
+            Busy::acquire(&FLAG).is_none(),
+            "a refused attempt freed the flag"
+        );
+        drop(busy);
+        let panicked = std::thread::spawn(|| {
+            let _busy = Busy::acquire(&FLAG).unwrap();
+            panic!("expected by this test");
+        })
+        .join();
+        assert!(panicked.is_err());
+        assert!(Busy::acquire(&FLAG).is_some());
     }
 
     #[test]
