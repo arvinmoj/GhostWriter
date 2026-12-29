@@ -1,5 +1,7 @@
 pub mod about;
 pub mod api;
+#[cfg(feature = "dictation")]
+pub mod audio;
 pub mod clipboard;
 pub mod config;
 #[cfg(feature = "dictation")]

@@ -16,10 +16,12 @@ tauri-build = { version = "2", features = [] }
 [features]
 default = ["dictation"]
 # Offline speech to text. Binaries built with it link TinyASR (GPL-3.0-or-later).
-dictation = ["dep:tinyasr"]
+dictation = ["dep:tinyasr", "dep:cpal", "dep:rubato"]
 
 [dependencies]
 tinyasr = { git = "https://github.com/dkaraush/tinyasr", rev = "39021c5372df3d311c9968583c60331e03ab097b", optional = true }
+cpal = { version = "0.18", optional = true, features = ["pulseaudio"] }
+rubato = { version = "5", optional = true }
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-notification = "2"

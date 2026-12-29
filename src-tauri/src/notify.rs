@@ -39,6 +39,15 @@ pub fn classify(err: &str) -> (&'static str, String) {
         ("AI request failed", err.to_string())
     } else if lower.contains("api client") || lower.contains("http client") {
         ("API client error", err.to_string())
+    // Before the "config" branch: audio errors can mention a stream config.
+    } else if lower.contains("microphone not found") {
+        ("No microphone", err.to_string())
+    } else if lower.contains("microphone disconnected") {
+        ("Microphone disconnected", err.to_string())
+    } else if lower.contains("microphone permission denied") {
+        ("Microphone permission denied", err.to_string())
+    } else if lower.contains("microphone") {
+        ("Microphone error", err.to_string())
     } else if lower.contains("clipboard") {
         ("Clipboard error", err.to_string())
     } else if lower.contains("config") {
@@ -151,6 +160,30 @@ mod tests {
     fn classify_config_error() {
         let (title, _) = classify("Config error: malformed json");
         assert_eq!(title, "Configuration error");
+    }
+
+    #[test]
+    fn classify_microphone_errors_each_get_their_own_title() {
+        for (err, title) in [
+            ("Microphone not found", "No microphone"),
+            ("Microphone disconnected", "Microphone disconnected"),
+            (
+                "Microphone permission denied",
+                "Microphone permission denied",
+            ),
+            (
+                "Microphone error: stream config is not supported",
+                "Microphone error",
+            ),
+        ] {
+            assert_eq!(classify(err).0, title, "{err}");
+        }
+    }
+
+    #[test]
+    fn classify_api_error_mentioning_a_microphone_stays_an_api_error() {
+        let (title, _) = classify("API error: 400 - microphone not found");
+        assert_eq!(title, "AI request failed");
     }
 
     #[test]
