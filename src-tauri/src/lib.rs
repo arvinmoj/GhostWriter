@@ -40,20 +40,25 @@ pub fn run() {
             if let Err(e) = config::migrate_legacy_config_if_needed() {
                 log::warn!("Failed to migrate legacy config: {}", e);
             }
-            let mut _settings = match config::load_settings() {
-                Ok(s) => {
-                    log::info!("Loaded settings: model={}", s.model);
-                    s
+            let startup = config::load_for_startup();
+            let mut _settings = startup.settings;
+            match startup.parse_error {
+                None => log::info!("Loaded settings: model={}", _settings.model),
+                Some(err) => {
+                    log::error!(
+                        "Could not load config.json, running on defaults for this session; the file was left unchanged: {}",
+                        err
+                    );
+                    notify::error(
+                        app.handle(),
+                        "GhostWriter config error",
+                        &format!(
+                            "{}. Using defaults this session; your config file was not changed. Fix it and restart.",
+                            err
+                        ),
+                    );
                 }
-                Err(e) => {
-                    log::warn!("Failed to load settings, using defaults: {}", e);
-                    let default = config::Settings::default();
-                    if let Err(e) = config::save_settings(&default) {
-                        log::error!("Failed to save default settings: {}", e);
-                    }
-                    default
-                }
-            };
+            }
 
             // Auto-encrypt raw API key if present, then clear it
             if let Some(ref raw_key) = _settings.api_key.clone() {

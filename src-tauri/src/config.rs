@@ -155,10 +155,54 @@ pub(crate) fn load_settings_at(path: &Path) -> Result<Settings, ConfigError> {
     }
 
     let content = fs::read_to_string(path)?;
-    let mut settings: Settings =
-        serde_json::from_str(&content).map_err(|e| ConfigError::ParseError(e.to_string()))?;
+    let mut settings = parse_settings(&content)?;
     validate_settings_urls(&mut settings);
     Ok(settings)
+}
+
+/// Parses settings JSON. The error carries only the position and category,
+/// never serde's message, which can quote values from the file.
+fn parse_settings(content: &str) -> Result<Settings, ConfigError> {
+    serde_json::from_str(content).map_err(|e| {
+        let kind = match e.classify() {
+            serde_json::error::Category::Io => "read error",
+            serde_json::error::Category::Syntax => "invalid JSON syntax",
+            serde_json::error::Category::Data => "unexpected field type or missing field",
+            serde_json::error::Category::Eof => "unexpected end of file",
+        };
+        ConfigError::ParseError(format!(
+            "config.json: {} at line {}, column {}",
+            kind,
+            e.line(),
+            e.column()
+        ))
+    })
+}
+
+/// Result of loading settings at startup.
+pub struct StartupSettings {
+    pub settings: Settings,
+    /// Set when config.json could not be loaded. The file was left untouched.
+    pub parse_error: Option<String>,
+}
+
+pub fn load_for_startup() -> StartupSettings {
+    load_for_startup_at(&config_path())
+}
+
+/// Loads settings; on failure runs on defaults for this session and does NOT
+/// write them to disk, so a hand-edit typo never destroys the user's config.
+pub(crate) fn load_for_startup_at(path: &Path) -> StartupSettings {
+    match load_settings_at(path) {
+        Ok(settings) => StartupSettings {
+            settings,
+            parse_error: None,
+        },
+        Err(e) => StartupSettings {
+            settings: Settings::default(),
+            parse_error: Some(e.to_string()),
+        },
+    }
 }
 
 pub fn save_settings(settings: &Settings) -> Result<(), ConfigError> {
@@ -168,6 +212,18 @@ pub fn save_settings(settings: &Settings) -> Result<(), ConfigError> {
 }
 
 pub(crate) fn save_settings_at(path: &Path, settings: &Settings) -> Result<(), ConfigError> {
+    // Never replace a file the user may be mid-edit on and that we cannot read.
+    if let Ok(existing) = fs::read(path) {
+        let parses = std::str::from_utf8(&existing)
+            .ok()
+            .map(|c| parse_settings(c).is_ok())
+            .unwrap_or(false);
+        if !parses {
+            return Err(ConfigError::ParseError(
+                "refusing to overwrite config.json that cannot be parsed".to_string(),
+            ));
+        }
+    }
     let content = serde_json::to_string_pretty(settings)
         .map_err(|e| ConfigError::SerializeError(e.to_string()))?;
     fs::write(path, content)?;
@@ -695,5 +751,94 @@ mod tests {
         let loaded = load_settings_at(&path).unwrap();
         assert_eq!(loaded.provider, Provider::Google);
         assert_eq!(loaded.model, "gemini-2.0-flash");
+    }
+
+    // ---- an unparsable config must never be overwritten ----
+
+    const OLD_CONFIG: &str = r#"{"model":"m","instruction_file":"/tmp/i.md","hotkey":{"modifiers":["ctrl"],"key":"r"},"proxy_url":null,"api_base_url":null,"first_run":false}"#;
+
+    const BROKEN: &str = "{ \"model\": \"secret-model-xyz\", \"hotkey\": oops }";
+
+    #[test]
+    fn test_unparsable_config_is_left_byte_identical_on_load() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, BROKEN).unwrap();
+        assert!(matches!(
+            load_settings_at(&path),
+            Err(ConfigError::ParseError(_))
+        ));
+        assert_eq!(fs::read_to_string(&path).unwrap(), BROKEN);
+    }
+
+    #[test]
+    fn test_parse_error_does_not_include_file_contents() {
+        let (_dir, path) = temp_config_path();
+        fs::write(
+            &path,
+            OLD_CONFIG.replace("\"first_run\":false", "\"first_run\":\"sk-secret-value\""),
+        )
+        .unwrap();
+        let msg = load_settings_at(&path).unwrap_err().to_string();
+        assert!(!msg.contains("sk-secret-value"), "leaked: {msg}");
+        assert!(msg.contains("line 1"), "{msg}");
+    }
+
+    #[test]
+    fn test_save_refuses_to_overwrite_unparsable_config() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, BROKEN).unwrap();
+        assert!(save_settings_at(&path, &Settings::default()).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), BROKEN);
+    }
+
+    #[test]
+    fn test_save_still_overwrites_valid_config() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, OLD_CONFIG).unwrap();
+        let s = Settings {
+            model: "changed".to_string(),
+            ..Settings::default()
+        };
+        save_settings_at(&path, &s).unwrap();
+        assert_eq!(load_settings_at(&path).unwrap().model, "changed");
+    }
+
+    #[test]
+    fn test_startup_with_unparsable_config_uses_defaults_and_keeps_file() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, BROKEN).unwrap();
+        let startup = load_for_startup_at(&path);
+        assert!(startup.settings.first_run);
+        let err = startup.parse_error.expect("parse error reported");
+        assert!(!err.contains("secret-model-xyz"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), BROKEN);
+    }
+
+    #[test]
+    fn test_startup_raw_key_save_cannot_overwrite_unparsable_config() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, BROKEN).unwrap();
+        let mut startup = load_for_startup_at(&path);
+        startup.settings.api_key = Some("raw".to_string());
+        assert!(save_settings_at(&path, &startup.settings).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), BROKEN);
+    }
+
+    #[test]
+    fn test_startup_with_missing_file_creates_defaults_as_before() {
+        let (_dir, path) = temp_config_path();
+        let startup = load_for_startup_at(&path);
+        assert!(startup.parse_error.is_none());
+        assert!(startup.settings.first_run);
+        assert!(path.exists());
+    }
+
+    #[test]
+    fn test_startup_with_valid_config_loads_it() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, OLD_CONFIG).unwrap();
+        let startup = load_for_startup_at(&path);
+        assert!(startup.parse_error.is_none());
+        assert_eq!(startup.settings.model, "m");
     }
 }
