@@ -187,8 +187,80 @@ To change the hotkey, edit your config file:
   }
 }
 ```
-Valid modifier keys: `cmd`, `ctrl`, `alt`, `option`, `shift`
-Valid key: any single letter or number (a-z, 0-9)
+Valid modifier keys: `cmd` (or `super`), `ctrl`, `alt`, `option`, `shift`
+Valid key: a letter or number (a-z, 0-9), `space`, `f1` to `f24`, `enter`, `tab` and similar named keys
+The same format is used for the dictation hotkey (see Step 5).
+
+## Step 5: Dictation (offline speech to text, optional)
+
+Hold a hotkey, speak, release, and the text appears at the cursor. It runs on your computer (English and Persian), needs no API key and is **off until you enable it**.
+
+> Tested on Linux with X11 only, and not yet with a real microphone. **Wayland is not supported.** macOS and Windows are **untested**.
+
+### Turn it on
+1. Start GhostWriter once so that `config.json` exists (`~/.config/ghostwriter/config.json`; on Windows `C:\Users\you\.config\ghostwriter\config.json`).
+2. Add this block to the JSON, with a comma after the entry before it:
+```json
+"dictation": {
+  "enabled": true,
+  "hotkey": { "modifiers": ["ctrl"], "key": "space" },
+  "model": "en-fa",
+  "language": "auto"
+}
+```
+For example, a whole file:
+```json
+{
+  "api_key_encrypted": "",
+  "api_key": null,
+  "provider": "openrouter",
+  "model": "openai/gpt-4o-mini",
+  "instruction_file": "/home/yourname/.config/ghostwriter/instructions/default.md",
+  "hotkey": { "modifiers": ["ctrl", "shift"], "key": "r" },
+  "proxy_url": null,
+  "api_base_url": null,
+  "first_run": false,
+  "dictation": {
+    "enabled": true,
+    "hotkey": { "modifiers": ["ctrl"], "key": "space" },
+    "model": "en-fa",
+    "language": "auto"
+  }
+}
+```
+3. Quit GhostWriter from the tray menu and start it again. Dictation settings are read only at start-up.
+4. Put the cursor in a text field, **hold `Ctrl+Space`, speak, release.** The tray icon shows a red dot while the microphone is on.
+
+### Settings
+Everything is optional; missing fields take the default shown.
+
+| Field | Default | Meaning |
+|-------|---------|---------|
+| `enabled` | `false` | Turns dictation on |
+| `hotkey` | `ctrl` + `space` | Same format as the rewrite hotkey. Must differ from it, or dictation is switched off for the session |
+| `model` | `"en-fa"` | Model pack: the file `<model>.tzf` |
+| `language` | `"auto"` | `"auto"`, or force `"en"` or `"fa"` |
+
+- **Change the hotkey:** edit `dictation.hotkey`, e.g. `{ "modifiers": ["alt"], "key": "f9" }`, and restart.
+- **Force Persian or English:** `"language": "fa"` or `"en"`. Do this if automatic detection picks the wrong language for short phrases.
+- **Add another language pack:** download a pack from https://huggingface.co/TelegramMessenger/TinyASR/tree/main/models, unzip it (`gunzip fa.tzf.gz`), put the `.tzf` file in `~/.config/ghostwriter/models/`, set `"model"` to its name without `.tzf` and `"language"` to a language it contains, and restart. Files in that folder win over the ones bundled with the app. Only `en-fa` and `fa` were tried; other packs are untested.
+
+### Good to know
+- The whole recording is transcribed after you release; there is no live text.
+- Silence and taps under half a second insert nothing. A recording ends by itself after 5 minutes.
+- The system's default microphone is used.
+- Text is inserted only after you let go of Ctrl, Shift, Alt and Super. On Linux it goes in through the clipboard (Shift+Insert) and your clipboard is put back; if inserting fails, the text stays on the clipboard.
+- Dictation uses no network and no API key. The rewrite hotkey still sends your text to the online provider you configured.
+- Licence: builds with dictation are distributed under GPL-3.0 (see README, License, and `THIRD-PARTY-NOTICES.md`).
+
+### Dictation troubleshooting
+- **Nothing happens:** check `"enabled": true`, valid JSON, and that you restarted. Run GhostWriter from a terminal to read the log.
+- **"Dictation is off: could not register …":** another app owns the shortcut. `Ctrl+Space` often switches the input source on macOS and in some IBus setups on Linux. Free that shortcut or choose another `dictation.hotkey` and restart.
+- **"config.json: invalid JSON syntax":** GhostWriter ran on defaults and left your file alone. Fix it and restart.
+- **Microphone errors (not found, permission denied, disconnected):** connect a microphone and make it the default input. On macOS allow GhostWriter under Privacy & Security → Microphone. No restart needed.
+- **"Dictation model file … not found":** put the model in `~/.config/ghostwriter/models/` or, if you build from source, run `npm run fetch-models` and rebuild.
+- **Wayland:** not supported. Use an X11 session.
+- **macOS and Windows:** untested.
 
 ## Troubleshooting
 
@@ -229,6 +301,7 @@ Check these:
 - **No data collection**: GhostWriter doesn't track usage or collect analytics
 - **Provider choice**: Text is sent to the API provider you configure (OpenRouter, Google Gemini, or OpenCode Zen)
 - **No logging**: Your text and API key are never logged or stored beyond memory
+- **Dictation is offline**: speech recognition runs on your computer. Audio stays in memory while you hold the key and is never saved; nothing is sent anywhere. This applies to dictation only, the rewrite hotkey above still calls an online provider
 - **Open source**: Inspect the code at https://github.com/arvinmoj/GhostWriter
 
 > **Note**: Big Pickle's free tier on OpenCode Zen may use data for model improvement. Use OpenRouter or paid Zen models if this is a concern.
@@ -244,6 +317,7 @@ Check these:
   - macOS: `~/.config/ghostwriter/instructions/`
   - Linux: `~/.config/ghostwriter/instructions/`
   - Windows: `%APPDATA%\ghostwriter\instructions\`
+- **Dictation models** (optional, your own packs): `~/.config/ghostwriter/models/` (Windows: `%USERPROFILE%\.config\ghostwriter\models\`)
 - **Default instruction**:
   - macOS: `~/.config/ghostwriter/instructions/default.md`
   - Linux: `~/.config/ghostwriter/instructions/default.md`
@@ -317,13 +391,13 @@ Omit or set to `null` to connect directly without a proxy.
 ## Frequently Asked Questions
 
 **Q: Does GhostWriter work offline?**
-A: No, it requires an internet connection to reach the configured AI provider's API.
+A: The rewrite hotkey does not: it needs an internet connection to reach the configured AI provider's API. Dictation (Step 5) does work offline.
 
 **Q: Is there a usage cost?**
 A: It depends on your provider. OpenRouter charges per-token based on the model. Google Gemini has a free tier with rate limits (~10-15 RPM). OpenCode Zen has free models (Big Pickle, DeepSeek V4 Flash Free) as well as paid options.
 
 **Q: Can I use local models instead?**
-A: Not in this version - it requires an API connection to OpenRouter, Google Gemini, or OpenCode Zen.
+A: Not for rewriting in this version - it requires an API connection to OpenRouter, Google Gemini, or OpenCode Zen. (Offline speech to text, Step 5, is separate.)
 
 **Q: What's Big Pickle?**
 A: Big Pickle is a free AI model available through OpenCode Zen. It has a 200K context window and is optimized for coding tasks. It's free for a limited time while the OpenCode team collects feedback.
