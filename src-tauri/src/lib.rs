@@ -2,6 +2,8 @@ pub mod about;
 pub mod api;
 pub mod clipboard;
 pub mod config;
+#[cfg(feature = "dictation")]
+pub mod dictation;
 pub mod hotkey;
 pub mod instructions;
 pub mod notify;
