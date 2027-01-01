@@ -98,6 +98,20 @@ pub enum Provider {
     Google,
 }
 
+/// A saved provider configuration. The top-level `provider`, `model`,
+/// `api_base_url` and `api_key_encrypted` mirror the active one; the rewrite
+/// pipeline reads only those.
+#[derive(Debug, Default, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(default)]
+pub struct ProviderProfile {
+    pub id: String,
+    pub name: String,
+    pub provider: Provider,
+    pub model: String,
+    pub api_base_url: Option<String>,
+    pub api_key_encrypted: String,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Settings {
     #[serde(default)]
@@ -113,6 +127,83 @@ pub struct Settings {
     pub provider: Provider,
     #[serde(default)]
     pub dictation: DictationConfig,
+    #[serde(default)]
+    pub profiles: Vec<ProviderProfile>,
+    #[serde(default)]
+    pub active_profile: String,
+}
+
+impl Settings {
+    /// Makes the profile the active one and mirrors it to the top level.
+    /// `false` if there is no such profile.
+    pub fn activate_profile(&mut self, id: &str) -> bool {
+        let Some(p) = self.profiles.iter().find(|p| p.id == id).cloned() else {
+            return false;
+        };
+        self.active_profile = p.id;
+        self.provider = p.provider;
+        self.model = p.model;
+        self.api_base_url = p.api_base_url;
+        self.api_key_encrypted = p.api_key_encrypted;
+        true
+    }
+
+    /// Copies the top-level values, which win over a hand-edited profile, into
+    /// the active profile. Creates a profile if none is active, so that no
+    /// other profile is ever overwritten.
+    pub(crate) fn sync_profiles(&mut self) {
+        for i in 0..self.profiles.len() {
+            let id = &self.profiles[i].id;
+            if id.is_empty() || self.profiles[..i].iter().any(|p| &p.id == id) {
+                self.profiles[i].id = self.unused_profile_id();
+            }
+        }
+        let mut top = ProviderProfile {
+            id: String::new(),
+            name: String::new(),
+            provider: self.provider.clone(),
+            model: self.model.clone(),
+            api_base_url: self.api_base_url.clone(),
+            api_key_encrypted: self.api_key_encrypted.clone(),
+        };
+        // A profile that already holds the top-level values is the active one,
+        // the current one first. Nothing is overwritten then.
+        let holds_top = |p: &ProviderProfile| {
+            p.provider == top.provider
+                && p.model == top.model
+                && p.api_base_url == top.api_base_url
+                && p.api_key_encrypted == top.api_key_encrypted
+        };
+        let current = self.profiles.iter().find(|p| p.id == self.active_profile);
+        if let Some(same) = current
+            .filter(|p| holds_top(p))
+            .or_else(|| self.profiles.iter().find(|p| holds_top(p)))
+        {
+            self.active_profile = same.id.clone();
+            return;
+        }
+        if let Some(active) = self
+            .profiles
+            .iter_mut()
+            .find(|p| p.id == self.active_profile)
+        {
+            top.id.clone_from(&active.id);
+            top.name.clone_from(&active.name);
+            *active = top;
+            return;
+        }
+        top.id = self.unused_profile_id();
+        top.name = "Default".to_string();
+        self.active_profile = top.id.clone();
+        self.profiles.push(top);
+    }
+
+    fn unused_profile_id(&self) -> String {
+        (1..)
+            .map(|n| format!("profile-{n}"))
+            .find(|id| self.profiles.iter().all(|p| &p.id != id))
+            .expect("an unused id")
+    }
 }
 
 impl Default for Settings {
@@ -128,6 +219,8 @@ impl Default for Settings {
             first_run: true,
             provider: Provider::default(),
             dictation: DictationConfig::default(),
+            profiles: Vec::new(),
+            active_profile: String::new(),
         }
     }
 }
@@ -207,7 +300,8 @@ pub fn load_settings() -> Result<Settings, ConfigError> {
 
 pub(crate) fn load_settings_at(path: &Path) -> Result<Settings, ConfigError> {
     if !path.exists() {
-        let default_settings = Settings::default();
+        let mut default_settings = Settings::default();
+        default_settings.sync_profiles();
         save_settings_at(path, &default_settings)?;
         return Ok(default_settings);
     }
@@ -215,6 +309,7 @@ pub(crate) fn load_settings_at(path: &Path) -> Result<Settings, ConfigError> {
     let content = fs::read_to_string(path)?;
     let mut settings = parse_settings(&content)?;
     validate_settings_urls(&mut settings);
+    settings.sync_profiles();
     Ok(settings)
 }
 
@@ -237,7 +332,7 @@ fn parse_settings(content: &str) -> Result<Settings, ConfigError> {
     })
 }
 
-fn parse_shortcut(hotkey: &HotkeyConfig) -> Result<Shortcut, String> {
+pub(crate) fn parse_shortcut(hotkey: &HotkeyConfig) -> Result<Shortcut, String> {
     crate::hotkey::hotkey_config_to_shortcut(hotkey)
         .parse::<Shortcut>()
         .map_err(|e| e.to_string())
@@ -305,21 +400,67 @@ pub fn save_settings(settings: &Settings) -> Result<(), ConfigError> {
 
 pub(crate) fn save_settings_at(path: &Path, settings: &Settings) -> Result<(), ConfigError> {
     // Never replace a file the user may be mid-edit on and that we cannot read.
-    if let Ok(existing) = fs::read(path) {
-        let parses = std::str::from_utf8(&existing)
-            .ok()
-            .map(|c| parse_settings(c).is_ok())
-            .unwrap_or(false);
-        if !parses {
-            return Err(ConfigError::ParseError(
-                "refusing to overwrite config.json that cannot be parsed".to_string(),
-            ));
+    match fs::read(path) {
+        Ok(existing) => {
+            let parses = std::str::from_utf8(&existing)
+                .ok()
+                .map(|c| parse_settings(c).is_ok())
+                .unwrap_or(false);
+            if !parses {
+                return Err(ConfigError::ParseError(
+                    "refusing to overwrite config.json that cannot be parsed".to_string(),
+                ));
+            }
         }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
     }
-    let content = serde_json::to_string_pretty(settings)
+    let mut settings = settings.clone();
+    settings.sync_profiles();
+    let content = serde_json::to_string_pretty(&settings)
         .map_err(|e| ConfigError::SerializeError(e.to_string()))?;
-    fs::write(path, content)?;
+    write_atomic(path, content.as_bytes())?;
     Ok(())
+}
+
+/// Replaces `path` in one step, so that a crash or a concurrent read never sees
+/// half a file. A symlink is followed and keeps pointing at the new content;
+/// an existing file keeps its permissions and a new one is private.
+pub(crate) fn write_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    let target = match fs::canonicalize(path) {
+        Ok(real) => real,
+        // A symlink whose target does not exist yet.
+        Err(_) => match fs::read_link(path) {
+            Ok(link) => path.parent().unwrap_or(Path::new(".")).join(link),
+            Err(_) => path.to_path_buf(),
+        },
+    };
+    let temp = target.with_file_name(format!(
+        ".ghostwriter-{}-{}.tmp",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let result = options.open(&temp).and_then(|mut file| {
+        file.write_all(content)?;
+        if let Ok(existing) = fs::metadata(&target) {
+            file.set_permissions(existing.permissions())?;
+        }
+        file.sync_all()?;
+        drop(file);
+        fs::rename(&temp, &target)
+    });
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    result
 }
 
 fn validate_settings_urls(settings: &mut Settings) {
@@ -547,6 +688,7 @@ mod tests {
             first_run: false,
             provider: Provider::OpenRouter,
             dictation: DictationConfig::default(),
+            ..Settings::default()
         };
 
         let json = serde_json::to_string_pretty(&s).unwrap();
@@ -589,6 +731,7 @@ mod tests {
             first_run: false,
             provider: Provider::OpenRouter,
             dictation: DictationConfig::default(),
+            ..Settings::default()
         };
 
         save_settings_at(&path, &settings).unwrap();
@@ -652,6 +795,7 @@ mod tests {
             first_run: false,
             provider: Provider::OpenRouter,
             dictation: DictationConfig::default(),
+            ..Settings::default()
         };
 
         let display = s.to_string();
@@ -986,6 +1130,183 @@ mod tests {
         let (_dir, path) = temp_config_path();
         fs::write(&path, config_with_dictation_hotkey(r#"["ctrl"]"#, "space")).unwrap();
         assert!(dictation_usable(&load_settings_at(&path).unwrap()));
+    }
+
+    // ---- provider profiles ----
+
+    const TWO_PROFILES: &str = r#"{
+        "api_key_encrypted": "key-a", "model": "model-a", "api_base_url": null, "provider": "openrouter",
+        "instruction_file": "/tmp/i.md", "hotkey": {"modifiers": ["ctrl"], "key": "r"},
+        "proxy_url": null, "first_run": false,
+        "active_profile": "a",
+        "profiles": [
+            {"id": "a", "name": "A", "provider": "openrouter", "model": "model-a", "api_base_url": null, "api_key_encrypted": "key-a"},
+            {"id": "b", "name": "B", "provider": "google", "model": "model-b", "api_base_url": null, "api_key_encrypted": "key-b"}
+        ]
+    }"#;
+
+    fn load_str(json: &str) -> Settings {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, json).unwrap();
+        load_settings_at(&path).unwrap()
+    }
+
+    #[test]
+    fn test_old_config_loads_as_one_profile() {
+        let s = load_str(
+            r#"{"api_key_encrypted":"k","model":"m","instruction_file":"/tmp/i.md","hotkey":{"modifiers":["ctrl"],"key":"r"},"api_base_url":"https://x.test/v1","first_run":false,"provider":"google"}"#,
+        );
+        assert_eq!(s.profiles.len(), 1);
+        let p = &s.profiles[0];
+        assert_eq!(s.active_profile, p.id);
+        assert!(!p.id.is_empty() && !p.name.is_empty());
+        assert_eq!(p.provider, Provider::Google);
+        assert_eq!(p.model, "m");
+        assert_eq!(p.api_base_url.as_deref(), Some("https://x.test/v1"));
+        assert_eq!(p.api_key_encrypted, "k");
+    }
+
+    #[test]
+    fn test_hand_edited_top_level_values_update_the_active_profile_only() {
+        let json = TWO_PROFILES
+            .replacen(
+                r#""model": "model-a", "api_base_url""#,
+                r#""model": "edited", "api_base_url""#,
+                1,
+            )
+            .replacen(
+                r#""api_key_encrypted": "key-a", "model""#,
+                r#""api_key_encrypted": "", "model""#,
+                1,
+            );
+        let s = load_str(&json);
+        assert_eq!(s.model, "edited");
+        assert_eq!(s.profiles[0].model, "edited");
+        assert_eq!(s.profiles[0].api_key_encrypted, "");
+        assert_eq!(s.profiles[1].model, "model-b");
+        assert_eq!(s.profiles[1].api_key_encrypted, "key-b");
+    }
+
+    #[test]
+    fn test_unknown_active_profile_adds_one_instead_of_overwriting_another() {
+        let json = TWO_PROFILES
+            .replace(r#""active_profile": "a""#, r#""active_profile": "gone""#)
+            .replacen(
+                r#""model": "model-a", "api_base_url""#,
+                r#""model": "other", "api_base_url""#,
+                1,
+            );
+        let s = load_str(&json);
+        assert_eq!(s.profiles.len(), 3);
+        assert_eq!(s.profiles[0].model, "model-a");
+        assert_eq!(s.profiles[1].model, "model-b");
+        let active = s
+            .profiles
+            .iter()
+            .find(|p| p.id == s.active_profile)
+            .unwrap();
+        assert_eq!(active.model, "other");
+    }
+
+    #[test]
+    fn test_switching_profiles_mirrors_the_chosen_one_and_survives_a_reload() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, TWO_PROFILES).unwrap();
+        let mut s = load_settings_at(&path).unwrap();
+        assert!(s.activate_profile("b"));
+        assert_eq!(s.model, "model-b");
+        assert_eq!(s.api_key_encrypted, "key-b");
+        assert_eq!(s.provider, Provider::Google);
+        save_settings_at(&path, &s).unwrap();
+        let mut s = load_settings_at(&path).unwrap();
+        assert_eq!(s.active_profile, "b");
+        assert_eq!(s.profiles[0].model, "model-a");
+        assert_eq!(s.profiles[0].api_key_encrypted, "key-a");
+        assert!(!s.activate_profile("nope"));
+        assert_eq!(s.model, "model-b");
+    }
+
+    #[test]
+    fn test_deleting_the_active_profile_leaves_the_others_intact() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, TWO_PROFILES).unwrap();
+        let mut s = load_settings_at(&path).unwrap();
+        s.profiles.retain(|p| p.id != "a");
+        assert!(s.activate_profile("b"));
+        save_settings_at(&path, &s).unwrap();
+        assert!(!fs::read_to_string(&path).unwrap().contains("key-a"));
+        let s = load_settings_at(&path).unwrap();
+        assert_eq!(s.profiles.len(), 1);
+        assert_eq!(s.api_key_encrypted, "key-b");
+    }
+
+    #[test]
+    fn test_hand_editing_only_the_active_profile_id_keeps_both_keys() {
+        let s =
+            load_str(&TWO_PROFILES.replace(r#""active_profile": "a""#, r#""active_profile": "b""#));
+        assert_eq!(s.active_profile, "a", "the top-level values win");
+        assert_eq!(s.profiles[1].model, "model-b");
+        assert_eq!(s.profiles[1].api_key_encrypted, "key-b");
+    }
+
+    #[test]
+    fn test_saving_a_changed_top_level_value_updates_the_active_profile() {
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, TWO_PROFILES).unwrap();
+        let mut s = load_settings_at(&path).unwrap();
+        s.api_key_encrypted = "converted".to_string();
+        save_settings_at(&path, &s).unwrap();
+        let v: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(v["profiles"][0]["api_key_encrypted"], "converted");
+        assert_eq!(v["profiles"][1]["api_key_encrypted"], "key-b");
+    }
+
+    // ---- atomic save ----
+
+    #[cfg(unix)]
+    #[test]
+    fn test_save_replaces_the_file_instead_of_rewriting_it_in_place() {
+        use std::io::Read;
+        let (dir, path) = temp_config_path();
+        fs::write(&path, OLD_CONFIG).unwrap();
+        let mut reader = fs::File::open(&path).unwrap();
+        save_settings_at(&path, &Settings::default()).unwrap();
+        let mut seen = String::new();
+        reader.read_to_string(&mut seen).unwrap();
+        assert_eq!(seen, OLD_CONFIG, "an open reader saw a partial write");
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1, "temp left");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_save_keeps_a_symlinked_config_and_its_permissions() {
+        use std::os::unix::fs::{symlink, PermissionsExt};
+        let (dir, path) = temp_config_path();
+        let real = dir.path().join("dotfiles.json");
+        fs::write(&real, OLD_CONFIG).unwrap();
+        fs::set_permissions(&real, fs::Permissions::from_mode(0o640)).unwrap();
+        symlink(&real, &path).unwrap();
+        save_settings_at(&path, &Settings::default()).unwrap();
+        assert!(fs::symlink_metadata(&path).unwrap().is_symlink());
+        assert!(fs::read_to_string(&real).unwrap().contains("gpt-4o-mini"));
+        let mode = fs::metadata(&real).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o640);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn test_save_refuses_to_replace_a_config_it_cannot_read() {
+        use std::os::unix::fs::PermissionsExt;
+        let (_dir, path) = temp_config_path();
+        fs::write(&path, OLD_CONFIG).unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+        if fs::read(&path).is_ok() {
+            return; // root reads it anyway
+        }
+        assert!(save_settings_at(&path, &Settings::default()).is_err());
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), OLD_CONFIG);
     }
 
     // ---- an unparsable config must never be overwritten ----
