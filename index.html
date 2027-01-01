@@ -3,10 +3,165 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GhostWriter</title>
+    <meta name="color-scheme" content="light dark" />
+    <title>GhostWriter Settings</title>
   </head>
   <body>
-    <div id="root"></div>
+    <nav aria-label="Settings sections">
+      <button type="button" data-section="providers">Providers</button>
+      <button type="button" data-section="rewrite">Rewrite</button>
+      <button type="button" data-section="dictation">Dictation</button>
+      <button type="button" data-section="advanced">Advanced</button>
+    </nav>
+    <main>
+      <p id="loading" role="status">Loading settings…</p>
+
+      <div id="load-error" class="notice" role="alert" hidden>
+        <h2>The settings could not be loaded</h2>
+        <p id="load-error-message" dir="auto"></p>
+        <button type="button" data-reload>Try again</button>
+      </div>
+
+      <div id="config-error" class="notice" role="alert" hidden>
+        <h2>config.json cannot be read</h2>
+        <p id="config-error-message" dir="auto"></p>
+        <p>
+          Nothing will be saved, so the file stays as it is. Fix it in
+          <code id="config-error-folder" dir="auto"></code>, then reload.
+        </p>
+        <button type="button" data-reload>Reload</button>
+      </div>
+
+      <div id="sections" hidden>
+        <fieldset id="settings-fields" aria-label="Settings controls">
+        <section id="section-providers" aria-labelledby="title-providers">
+          <h1 id="title-providers">Providers</h1>
+          <label for="profile-list">Profiles</label>
+          <div class="row">
+            <select id="profile-list" dir="auto" data-field="profiles"></select>
+            <button type="button" id="add-profile">Add profile</button>
+          </div>
+          <div class="row">
+            <button type="button" id="activate-profile" data-field="active_profile">Use for rewriting</button>
+            <button type="button" id="delete-profile">Delete profile</button>
+          </div>
+          <div class="form-grid">
+            <div><label for="profile-name">Name</label><input id="profile-name" dir="auto" /></div>
+            <div><label for="profile-provider">Provider type</label><select id="profile-provider">
+              <option value="openrouter">OpenRouter / OpenAI-compatible</option><option value="google">Google Gemini</option>
+            </select></div>
+          </div>
+          <label for="profile-model">Model</label>
+          <input id="profile-model" dir="auto" />
+          <label for="profile-base-url">Base URL</label>
+          <input id="profile-base-url" dir="auto" aria-describedby="base-url-help" />
+          <p id="base-url-help" class="hint">Optional. For an OpenAI-compatible service, enter the full chat-completions URL. Google ignores this field.</p>
+          <label for="profile-key">API key <span id="key-status" class="hint"></span></label>
+          <input id="profile-key" type="password" dir="auto" data-field="api_key" autocomplete="off" spellcheck="false" aria-describedby="key-help" />
+          <p id="key-help" class="hint"></p>
+          <div class="row">
+            <button type="button" id="save-key">Save key</button>
+            <button type="button" id="remove-key">Remove key</button>
+            <button type="button" id="test-connection">Test connection</button>
+          </div>
+        </section>
+        <section id="section-rewrite" aria-labelledby="title-rewrite">
+          <h1 id="title-rewrite">Rewrite</h1>
+          <div class="row shortcut"><span>Rewrite shortcut: <kbd id="rewrite-shortcut"></kbd></span>
+            <button type="button" id="record-rewrite" data-field="hotkey">Record shortcut</button></div>
+          <label for="instruction-list">Instruction files</label>
+          <select id="instruction-list" dir="auto" data-field="instruction_file"></select>
+          <p class="hint">Used for rewriting: <bdi id="active-instruction"></bdi></p>
+          <div class="row">
+            <button type="button" id="select-instruction">Use for rewriting</button>
+            <button type="button" id="delete-instruction">Delete file</button>
+            <button type="button" id="reset-default-instruction">Reset default</button>
+          </div>
+          <label for="instruction-text">Instruction text (Markdown)</label>
+          <textarea id="instruction-text" dir="auto" rows="7" spellcheck="false" data-field="instruction_text"></textarea>
+          <button type="button" id="save-instruction">Save instruction</button>
+          <label for="instruction-name">Name for new or renamed file</label>
+          <input id="instruction-name" dir="auto" placeholder="example.md" />
+          <div class="row">
+            <button type="button" id="create-instruction">Create file</button>
+            <button type="button" id="rename-instruction">Rename file</button>
+          </div>
+          <p class="hint">Instruction actions apply immediately, separately from Save settings.</p>
+        </section>
+        <section id="section-dictation" aria-labelledby="title-dictation">
+          <h1 id="title-dictation">Dictation</h1>
+          <p id="dictation-unavailable" hidden>Dictation is not included in this build.</p>
+          <div id="dictation-controls">
+            <label class="check"><input type="checkbox" id="dictation-enabled" data-field="dictation.enabled" /> Enable offline dictation</label>
+            <div class="row shortcut"><span>Dictation shortcut: <kbd id="dictation-shortcut"></kbd></span>
+              <button type="button" id="record-dictation" data-field="dictation.hotkey">Record shortcut</button></div>
+            <h2 id="languages-title">Language</h2>
+            <div id="dictation-off" class="notice" hidden>
+              <p>Dictation is off. Choosing a language does not switch it on.</p>
+              <button type="button" id="turn-on-dictation">Turn on dictation</button>
+            </div>
+            <p id="current-language" data-field="dictation.language"></p>
+            <div id="download-panel" hidden>
+              <p id="download-title" role="status"></p>
+              <progress id="download-progress" aria-label="Download progress"></progress>
+              <p id="download-amount" class="hint"></p>
+              <p id="download-problem" role="alert"></p>
+              <div class="row">
+                <button type="button" id="cancel-download">Cancel download</button>
+                <button type="button" id="retry-download">Retry</button>
+              </div>
+            </div>
+            <p id="language-error" role="alert"></p>
+            <button type="button" id="automatic-language" aria-describedby="automatic-help">Use Automatic</button>
+            <p id="automatic-help" class="hint"></p>
+            <label for="language-search">Search languages</label>
+            <input type="search" id="language-search" dir="auto" data-field="dictation.model" autocomplete="off" spellcheck="false" aria-describedby="download-help" />
+            <p id="download-help" class="hint">A language you don't have yet is downloaded from Hugging Face. Recognition itself works offline.</p>
+            <p id="language-count" class="hint" role="status"></p>
+            <ul id="language-list" aria-labelledby="languages-title"></ul>
+            <div id="own-packs" hidden>
+              <h2 id="own-packs-title">Packs you downloaded or added</h2>
+              <ul id="pack-list" aria-labelledby="own-packs-title"></ul>
+            </div>
+          </div>
+        </section>
+        <section id="section-advanced" aria-labelledby="title-advanced">
+          <h1 id="title-advanced">Advanced</h1>
+          <label for="proxy-url">Proxy URL</label>
+          <input id="proxy-url" dir="auto" data-field="proxy_url" placeholder="No proxy" aria-describedby="proxy-help" />
+          <p id="proxy-help" class="hint">Optional. Use an HTTP, HTTPS, or SOCKS5 URL.</p>
+          <hr />
+          <p>Config folder: <code id="config-folder" dir="auto"></code></p>
+          <button type="button" id="open-config-folder">Open config folder</button>
+          <p>Version: <span id="app-version"></span></p>
+        </section>
+        </fieldset>
+      </div>
+    </main>
+    <footer id="save-bar" hidden>
+      <div>
+        <p id="save-status" role="status"></p>
+        <p id="action-status" role="status"></p>
+        <p id="action-error" role="alert"></p>
+      </div>
+      <button type="button" id="save-settings">Save settings</button>
+      <button type="button" id="cancel-recording" hidden>Cancel recording</button>
+    </footer>
+    <dialog id="confirm-discard" aria-labelledby="discard-title" aria-describedby="discard-description">
+      <h2 id="discard-title">Discard unsaved changes?</h2>
+      <p id="discard-description">Closing Settings will discard edits you haven't saved.</p>
+      <div class="row">
+        <button type="button" id="keep-editing" autofocus>Keep editing</button>
+        <button type="button" id="discard-close">Discard and close</button>
+      </div>
+    </dialog>
+    <dialog id="confirm-action" aria-labelledby="confirm-question">
+      <p id="confirm-question"></p>
+      <div class="row">
+        <button type="button" id="confirm-no" autofocus>Cancel</button>
+        <button type="button" id="confirm-yes"></button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

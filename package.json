@@ -10,13 +10,16 @@
     "tauri": "tauri",
     "build:macos": "tauri build && scripts/sign_macos.sh",
     "fetch-models": "node scripts/fetch-models.mjs",
-    "test:scripts": "node --test scripts/fetch-models.test.mjs scripts/make-catalogue.test.mjs"
+    "test:scripts": "node --test scripts/fetch-models.test.mjs scripts/make-catalogue.test.mjs",
+    "test:ui": "node --test scripts/settings-ui.test.mjs",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.2.0",
+    "jsdom": "^31.3.0",
     "typescript": "^5.7.0",
     "vite": "^6.0.0"
   }
