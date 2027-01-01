@@ -12,6 +12,8 @@ pub mod hotkey;
 #[cfg(feature = "dictation")]
 mod insert;
 pub mod instructions;
+#[cfg(test)]
+mod mock;
 pub mod notify;
 pub mod tray;
 

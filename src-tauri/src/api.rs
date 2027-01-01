@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
 const OPENROUTER_URL: &str = "https://openrouter.ai/api/v1/chat/completions";
-const GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
+pub(crate) const GEMINI_BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 const USER_AGENT: &str = "GhostWriter/0.1.0";
 
 // ---------------------------------------------------------------------------
@@ -98,6 +98,20 @@ fn build_chat_request(model: &str, instruction: &str, text: &str) -> ChatRequest
             },
         ],
         temperature: 0.7,
+    }
+}
+
+/// reqwest quotes the request URL, and Gemini's carries the key.
+fn network_error(e: reqwest::Error) -> String {
+    format!("Network error: {}", e.without_url())
+}
+
+/// Some providers echo the key back in an error body.
+fn redact(body: &str, key: &str) -> String {
+    if key.is_empty() {
+        body.to_string()
+    } else {
+        body.replace(key, "[key]")
     }
 }
 
@@ -208,19 +222,19 @@ impl OpenRouterClient {
             .await
         {
             Ok(resp) => resp,
-            Err(e) => return Err(format!("Network error: {}", e)),
+            Err(e) => return Err(network_error(e)),
         };
 
         if !response.status().is_success() {
             let status = response.status();
-            let body = response.text().await.unwrap_or_default();
+            let body = redact(&response.text().await.unwrap_or_default(), &self.api_key);
             log::error!("API error: {} - {}", status, body);
             return Err(format!("API error: {} - {}", status, body));
         }
 
         let body = match response.text().await {
             Ok(b) => b,
-            Err(e) => return Err(format!("Network error: {}", e)),
+            Err(e) => return Err(network_error(e)),
         };
 
         extract_response(&body)
@@ -235,6 +249,7 @@ pub struct GeminiClient {
     client: Client,
     api_key: String,
     model: String,
+    base_url: String,
 }
 
 impl GeminiClient {
@@ -261,13 +276,20 @@ impl GeminiClient {
             client,
             api_key,
             model,
+            base_url: GEMINI_BASE_URL.to_string(),
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn with_base_url(mut self, base_url: String) -> Self {
+        self.base_url = base_url;
+        self
     }
 
     pub async fn refine_text(&self, instruction: &str, text: &str) -> Result<String, String> {
         let url = format!(
             "{}/models/{}:generateContent?key={}",
-            GEMINI_BASE_URL, self.model, self.api_key
+            self.base_url, self.model, self.api_key
         );
 
         let body = serde_json::json!({
@@ -295,19 +317,19 @@ impl GeminiClient {
             .await
         {
             Ok(resp) => resp,
-            Err(e) => return Err(format!("Network error: {}", e)),
+            Err(e) => return Err(network_error(e)),
         };
 
         if !response.status().is_success() {
             let status = response.status();
-            let body = response.text().await.unwrap_or_default();
+            let body = redact(&response.text().await.unwrap_or_default(), &self.api_key);
             log::error!("Gemini API error: {} - {}", status, body);
             return Err(format!("Gemini API error: {} - {}", status, body));
         }
 
         let response_body = match response.text().await {
             Ok(b) => b,
-            Err(e) => return Err(format!("Network error: {}", e)),
+            Err(e) => return Err(network_error(e)),
         };
 
         extract_gemini_response(&response_body)
@@ -465,6 +487,7 @@ mod tests {
             client: Client::builder().build().unwrap(),
             api_key: "test".to_string(),
             model: "gemini-2.0-flash".to_string(),
+            base_url: "http://localhost:1".to_string(),
         };
         let err = client
             .refine_text("Be concise.", "Hello world")
@@ -513,6 +536,7 @@ mod tests {
             client: Client::builder().build().unwrap(),
             api_key: "test".to_string(),
             model: "gemini-2.0-flash".to_string(),
+            base_url: "http://localhost:1".to_string(),
         });
         let err = client.refine_text("Be concise.", "Hello world").await;
         assert!(err.is_err());
@@ -548,6 +572,41 @@ mod tests {
     fn test_strip_thinking_tags_unclosed() {
         let result = strip_thinking_tags("<think>no close tag".to_string());
         assert_eq!(result, "no close tag");
+    }
+
+    // -----------------------------------------------------------------------
+    // Keys stay out of errors
+    // -----------------------------------------------------------------------
+
+    const SECRET: &str = "sk-SECRET-123";
+
+    #[tokio::test]
+    async fn a_gemini_connection_failure_does_not_reveal_the_key() {
+        // Nothing listens on port 1, so reqwest's error would quote the URL.
+        let client = GeminiClient::new(SECRET.into(), "m".into(), None)
+            .unwrap()
+            .with_base_url("http://127.0.0.1:1".into());
+        let err = client.refine_text("i", "t").await.unwrap_err();
+        assert!(err.starts_with("Network error"), "{err}");
+        assert!(!err.contains(SECRET), "{err}");
+    }
+
+    #[tokio::test]
+    async fn an_error_body_echoing_the_key_is_redacted() {
+        let body = format!(r#"{{"error":"bad key {SECRET}"}}"#);
+        let url = crate::mock::serve(401, &body);
+        let openrouter =
+            OpenRouterClient::new_with_url(SECRET.into(), "m".into(), None, url.clone()).unwrap();
+        let google = GeminiClient::new(SECRET.into(), "m".into(), None)
+            .unwrap()
+            .with_base_url(url);
+        for err in [
+            openrouter.refine_text("i", "t").await.unwrap_err(),
+            google.refine_text("i", "t").await.unwrap_err(),
+        ] {
+            assert!(err.contains("401"), "{err}");
+            assert!(!err.contains(SECRET), "{err}");
+        }
     }
 
     #[test]
