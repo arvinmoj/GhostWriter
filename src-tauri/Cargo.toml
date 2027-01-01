@@ -10,6 +10,11 @@ license = "MIT"
 name = "ghostwriter_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# Loads one pack for scripts/make-catalogue.mjs.
+[[example]]
+name = "probe_pack"
+required-features = ["dictation"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

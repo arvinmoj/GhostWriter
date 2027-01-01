@@ -26,8 +26,12 @@ build/
 .env.local
 .env.*.local
 
+# Local planning docs (except the published dictation compatibility report)
+/docs/*
+!/docs/dictation-languages.md
+!/docs/dictation-language-clips.tsv
+
 # IDE
-docs/
 .opencode/
 !.opencode/config.json
 .vscode/

@@ -10,7 +10,7 @@
     "tauri": "tauri",
     "build:macos": "tauri build && scripts/sign_macos.sh",
     "fetch-models": "node scripts/fetch-models.mjs",
-    "test:scripts": "node --test scripts/fetch-models.test.mjs"
+    "test:scripts": "node --test scripts/fetch-models.test.mjs scripts/make-catalogue.test.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"

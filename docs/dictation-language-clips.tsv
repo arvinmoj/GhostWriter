@@ -1,0 +1,271 @@
+pack	code	public_clip	cer_percent	evidence
+am	am	FLEURS am_et dev 10070060210745915655.wav	9.28	reference compared
+am	am	FLEURS am_et dev 10100084691844758967.wav	0.00	reference compared
+am	am	FLEURS am_et dev 10136816851073052727.wav	0.00	reference compared
+ar	ar	FLEURS ar_eg dev 10013199422658976283.wav	2.74	reference compared
+ar	ar	FLEURS ar_eg dev 10138255891586291976.wav	2.20	reference compared
+ar	ar	FLEURS ar_eg dev 10244002567270267663.wav	0.00	reference compared
+ar	ar-EG	FLEURS ar_eg dev 10013199422658976283.wav	2.74	reference compared
+ar	ar-EG	FLEURS ar_eg dev 10138255891586291976.wav	2.20	reference compared
+ar	ar-EG	FLEURS ar_eg dev 10244002567270267663.wav	0.00	reference compared
+ar	ar-Levantine	ArabicSpeechCorpus default/train row 0		script only
+ar	ar-Levantine	ArabicSpeechCorpus default/train row 1		script only
+ar	ar-Levantine	ArabicSpeechCorpus default/train row 2		script only
+be	be	FLEURS be_by dev 10036370007862814854.wav	2.50	reference compared
+be	be	FLEURS be_by dev 10051057803893351673.wav	0.00	reference compared
+be	be	FLEURS be_by dev 10091344353218459875.wav	9.52	reference compared
+bg-sr-hr-bs-sl-mk	bg	FLEURS bg_bg dev 10026472766083365099.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	bg	FLEURS bg_bg dev 10036701932997330991.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	bg	FLEURS bg_bg dev 10145399168975604452.wav	1.39	reference compared
+bg-sr-hr-bs-sl-mk	bs	FLEURS bs_ba dev 10042024963401505302.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	bs	FLEURS bs_ba dev 10133130269937238167.wav	17.21	reference compared
+bg-sr-hr-bs-sl-mk	bs	FLEURS bs_ba dev 10143588204557854095.wav	0.93	reference compared
+bg-sr-hr-bs-sl-mk	hr	FLEURS hr_hr dev 10002918185140135837.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	hr	FLEURS hr_hr dev 10020766392768580989.wav	5.62	reference compared
+bg-sr-hr-bs-sl-mk	hr	FLEURS hr_hr dev 10088757534242825843.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	mk	FLEURS mk_mk dev 10059814560949984331.wav	1.20	reference compared
+bg-sr-hr-bs-sl-mk	mk	FLEURS mk_mk dev 10091925418122928129.wav	1.21	reference compared
+bg-sr-hr-bs-sl-mk	mk	FLEURS mk_mk dev 10166692793813347339.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	sl	FLEURS sl_si dev 10001989386776303806.wav	1.54	reference compared
+bg-sr-hr-bs-sl-mk	sl	FLEURS sl_si dev 10050148235310715423.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	sl	FLEURS sl_si dev 10050283693920182890.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	sr	FLEURS sr_rs dev 10019700427401071550.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	sr	FLEURS sr_rs dev 10044952078382860108.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	sr	FLEURS sr_rs dev 10076923369005381088.wav	0.00	reference compared
+bg-sr-hr-bs-sl-mk	sr_latn	FLEURS sr_rs dev 10019700427401071550.wav		script only
+bg-sr-hr-bs-sl-mk	sr_latn	FLEURS sr_rs dev 10044952078382860108.wav		script only
+bg-sr-hr-bs-sl-mk	sr_latn	FLEURS sr_rs dev 10076923369005381088.wav		script only
+bn	bn	FLEURS bn_in dev 10040842285215808423.wav	6.12	reference compared
+bn	bn	FLEURS bn_in dev 10048936086716497230.wav	3.06	reference compared
+bn	bn	FLEURS bn_in dev 10161382934994861422.wav	0.00	reference compared
+el	el	FLEURS el_gr dev 10187434174176415410.wav	0.00	reference compared
+el	el	FLEURS el_gr dev 10297200151453059783.wav	0.00	reference compared
+el	el	FLEURS el_gr dev 10339439174684919166.wav	0.00	reference compared
+en-es-it-pt	en	FLEURS en_us dev 10010138729160973689.wav	1.56	reference compared
+en-es-it-pt	en	FLEURS en_us dev 10035998729701048400.wav	2.35	reference compared
+en-es-it-pt	en	FLEURS en_us dev 1009709090964908274.wav	0.00	reference compared
+en-es-it-pt	es	FLEURS es_419 dev 10027710469591428283.wav	0.00	reference compared
+en-es-it-pt	es	FLEURS es_419 dev 10037731174859378340.wav	3.11	reference compared
+en-es-it-pt	es	FLEURS es_419 dev 10040732815262830552.wav	3.12	reference compared
+en-es-it-pt	it	FLEURS it_it dev 10017639081645832204.wav	3.45	reference compared
+en-es-it-pt	it	FLEURS it_it dev 10020283897811844164.wav	0.00	reference compared
+en-es-it-pt	it	FLEURS it_it dev 10055650398672901952.wav	0.00	reference compared
+en-es-it-pt	pt	FLEURS pt_br dev 10021311324523185658.wav	2.46	reference compared
+en-es-it-pt	pt	FLEURS pt_br dev 10114312680249610589.wav	3.27	reference compared
+en-es-it-pt	pt	FLEURS pt_br dev 10165966771567591302.wav	10.64	reference compared
+en-fa	en	FLEURS en_us dev 10010138729160973689.wav	1.56	reference compared
+en-fa	en	FLEURS en_us dev 10035998729701048400.wav	3.29	reference compared
+en-fa	en	FLEURS en_us dev 1009709090964908274.wav	0.00	reference compared
+en-fa	fa	FLEURS fa_ir dev 10049006222377318397.wav	1.59	reference compared
+en-fa	fa	FLEURS fa_ir dev 10097326041910827097.wav	3.51	reference compared
+en-fa	fa	FLEURS fa_ir dev 10242821013991758239.wav	1.16	reference compared
+en-km	en	FLEURS en_us dev 10010138729160973689.wav	0.00	reference compared
+en-km	en	FLEURS en_us dev 10035998729701048400.wav	2.35	reference compared
+en-km	en	FLEURS en_us dev 1009709090964908274.wav	0.00	reference compared
+en-km	km	FLEURS km_kh dev 10054233339549002961.wav	20.29	reference compared
+en-km	km	FLEURS km_kh dev 10109620372499101642.wav	1.51	reference compared
+en-km	km	FLEURS km_kh dev 10179577836086789752.wav	26.83	reference compared
+en-ru-uk	en	FLEURS en_us dev 10010138729160973689.wav	1.56	reference compared
+en-ru-uk	en	FLEURS en_us dev 10035998729701048400.wav	2.35	reference compared
+en-ru-uk	en	FLEURS en_us dev 1009709090964908274.wav	0.00	reference compared
+en-ru-uk	ru	FLEURS ru_ru dev 10005687533826592442.wav	1.24	reference compared
+en-ru-uk	ru	FLEURS ru_ru dev 10042203520901241191.wav	0.00	reference compared
+en-ru-uk	ru	FLEURS ru_ru dev 10095490839809792710.wav	18.18	reference compared
+en-ru-uk	uk	FLEURS uk_ua dev 1000560306296507844.wav	4.17	reference compared
+en-ru-uk	uk	FLEURS uk_ua dev 1011344222873955036.wav	5.31	reference compared
+en-ru-uk	uk	FLEURS uk_ua dev 10177223834095401939.wav	15.56	reference compared
+fa	fa	FLEURS fa_ir dev 10049006222377318397.wav	1.59	reference compared
+fa	fa	FLEURS fa_ir dev 10097326041910827097.wav	3.51	reference compared
+fa	fa	FLEURS fa_ir dev 10242821013991758239.wav	1.16	reference compared
+fr-de	de	FLEURS de_de dev 10031412691154736538.wav	3.12	reference compared
+fr-de	de	FLEURS de_de dev 10128878214126221959.wav	0.00	reference compared
+fr-de	de	FLEURS de_de dev 10249467818655484680.wav	5.56	reference compared
+fr-de	fr	FLEURS fr_fr dev 10132087162443371989.wav	0.99	reference compared
+fr-de	fr	FLEURS fr_fr dev 10198958753510138668.wav	9.68	reference compared
+fr-de	fr	FLEURS fr_fr dev 10231054783949933111.wav	1.97	reference compared
+gu-bn-pa-si-or-as	as	FLEURS as_in dev 10069197733036396233.wav	14.14	reference compared
+gu-bn-pa-si-or-as	as	FLEURS as_in dev 10089220270979273192.wav	4.17	reference compared
+gu-bn-pa-si-or-as	as	FLEURS as_in dev 10094376059524023800.wav	14.39	reference compared
+gu-bn-pa-si-or-as	bn	FLEURS bn_in dev 10040842285215808423.wav	14.29	reference compared
+gu-bn-pa-si-or-as	bn	FLEURS bn_in dev 10048936086716497230.wav	3.06	reference compared
+gu-bn-pa-si-or-as	bn	FLEURS bn_in dev 10161382934994861422.wav	0.68	reference compared
+gu-bn-pa-si-or-as	gu	FLEURS gu_in dev 10105378935172238407.wav	3.12	reference compared
+gu-bn-pa-si-or-as	gu	FLEURS gu_in dev 10175145172467691870.wav	0.00	reference compared
+gu-bn-pa-si-or-as	gu	FLEURS gu_in dev 10232009401104960264.wav	8.11	reference compared
+gu-bn-pa-si-or-as	or	FLEURS or_in dev 10011106960538242224.wav	8.33	reference compared
+gu-bn-pa-si-or-as	or	FLEURS or_in dev 10045358569493902894.wav	3.74	reference compared
+gu-bn-pa-si-or-as	or	FLEURS or_in dev 10045768324029099382.wav	1.59	reference compared
+gu-bn-pa-si-or-as	pa	FLEURS pa_in dev 10039386502091710584.wav	1.64	reference compared
+gu-bn-pa-si-or-as	pa	FLEURS pa_in dev 10054909099469272144.wav	3.08	reference compared
+gu-bn-pa-si-or-as	pa	FLEURS pa_in dev 10145536708488987509.wav	1.92	reference compared
+he	he	FLEURS he_il dev 10012360550181770926.wav	21.34	reference compared
+he	he	FLEURS he_il dev 10043827527204102024.wav	40.91	reference compared
+he	he	FLEURS he_il dev 10068749401638533088.wav	2.27	reference compared
+hi-mr-ur	hi	FLEURS hi_in dev 10003386135529782184.wav	0.87	reference compared
+hi-mr-ur	hi	FLEURS hi_in dev 10028896103651079035.wav	12.26	reference compared
+hi-mr-ur	hi	FLEURS hi_in dev 10096022508053277080.wav	19.51	reference compared
+hi-mr-ur	hi-Deva	FLEURS hi_in dev 10003386135529782184.wav	0.87	reference compared
+hi-mr-ur	hi-Deva	FLEURS hi_in dev 10028896103651079035.wav	12.26	reference compared
+hi-mr-ur	hi-Deva	FLEURS hi_in dev 10096022508053277080.wav	3.25	reference compared
+hi-mr-ur	mr	FLEURS mr_in dev 10020154943353133064.wav	4.26	reference compared
+hi-mr-ur	mr	FLEURS mr_in dev 10023639670089300637.wav	14.81	reference compared
+hi-mr-ur	mr	FLEURS mr_in dev 10032516365537853635.wav	7.91	reference compared
+hi-mr-ur	mr-Deva	FLEURS mr_in dev 10020154943353133064.wav	3.55	reference compared
+hi-mr-ur	mr-Deva	FLEURS mr_in dev 10023639670089300637.wav	4.94	reference compared
+hi-mr-ur	mr-Deva	FLEURS mr_in dev 10032516365537853635.wav	3.60	reference compared
+hi-mr-ur	ur	FLEURS ur_pk dev 10098149633714770524.wav	3.90	reference compared
+hi-mr-ur	ur	FLEURS ur_pk dev 10362129035333824462.wav	13.91	reference compared
+hi-mr-ur	ur	FLEURS ur_pk dev 1062406740550773141.wav	3.68	reference compared
+hu-fi-et	et	FLEURS et_ee dev 10007075289580383602.wav	0.00	reference compared
+hu-fi-et	et	FLEURS et_ee dev 10034672635517696124.wav	0.00	reference compared
+hu-fi-et	et	FLEURS et_ee dev 10062526505537698414.wav	3.08	reference compared
+hu-fi-et	fi	FLEURS fi_fi dev 10047391616305510130.wav	0.81	reference compared
+hu-fi-et	fi	FLEURS fi_fi dev 10053831775730750492.wav	0.00	reference compared
+hu-fi-et	fi	FLEURS fi_fi dev 10099430917819676363.wav	1.74	reference compared
+hu-fi-et	hu	FLEURS hu_hu dev 10011453964663514159.wav	5.80	reference compared
+hu-fi-et	hu	FLEURS hu_hu dev 10039106476701534373.wav	4.41	reference compared
+hu-fi-et	hu	FLEURS hu_hu dev 100493038325060176.wav	4.17	reference compared
+id-ms	id	FLEURS id_id dev 10013545268133211816.wav	4.88	reference compared
+id-ms	id	FLEURS id_id dev 10025505890476523442.wav	2.22	reference compared
+id-ms	id	FLEURS id_id dev 1004101932027003160.wav	0.00	reference compared
+id-ms	ms	FLEURS ms_my dev 10026307554055809059.wav	0.00	reference compared
+id-ms	ms	FLEURS ms_my dev 10098503300848075349.wav	3.06	reference compared
+id-ms	ms	FLEURS ms_my dev 10112606027932685866.wav	0.00	reference compared
+ja	ja	FLEURS ja_jp dev 10009621509886822059.wav	8.70	reference compared
+ja	ja	FLEURS ja_jp dev 10282008873026289596.wav	7.41	reference compared
+ja	ja	FLEURS ja_jp dev 10339149383603832153.wav	7.14	reference compared
+ja	ja-Hira	FLEURS ja_jp dev 10009621509886822059.wav		script only
+ja	ja-Hira	FLEURS ja_jp dev 10282008873026289596.wav		script only
+ja	ja-Hira	FLEURS ja_jp dev 10339149383603832153.wav		script only
+ja	ja-Kana	FLEURS ja_jp dev 10009621509886822059.wav		script only
+ja	ja-Kana	FLEURS ja_jp dev 10282008873026289596.wav		script only
+ja	ja-Kana	FLEURS ja_jp dev 10339149383603832153.wav		script only
+ka-hy	hy	FLEURS hy_am dev 10040723975064123890.wav	2.06	reference compared
+ka-hy	hy	FLEURS hy_am dev 1010329622864924266.wav	14.78	reference compared
+ka-hy	hy	FLEURS hy_am dev 10116443513548753810.wav	30.43	reference compared
+ka-hy	ka	FLEURS ka_ge dev 10027356231711165633.wav	2.67	reference compared
+ka-hy	ka	FLEURS ka_ge dev 10160028720944826375.wav	2.41	reference compared
+ka-hy	ka	FLEURS ka_ge dev 10206813105541211669.wav	6.78	reference compared
+kk-ky	kk	FLEURS kk_kz dev 1003567887281500142.wav	4.30	reference compared
+kk-ky	kk	FLEURS kk_kz dev 10045457533521947678.wav	0.80	reference compared
+kk-ky	kk	FLEURS kk_kz dev 10065174762163064040.wav	0.00	reference compared
+kk-ky	ky	FLEURS ky_kg dev 10008952308856727947.wav	6.82	reference compared
+kk-ky	ky	FLEURS ky_kg dev 10128744963812290693.wav	0.00	reference compared
+kk-ky	ky	FLEURS ky_kg dev 10192005469442000841.wav	6.30	reference compared
+ko	ko	FLEURS ko_kr dev 10030969252796176788.wav	5.00	reference compared
+ko	ko	FLEURS ko_kr dev 10171268745771502507.wav	0.00	reference compared
+ko	ko	FLEURS ko_kr dev 10256584584225062541.wav	12.28	reference compared
+ku	ku-Kurmanji	Common Voice 22.0 kmr dev common_voice_kmr_24840881.mp3	0.00	reference compared
+ku	ku-Kurmanji	Common Voice 22.0 kmr dev common_voice_kmr_24840884.mp3	0.00	reference compared
+ku	ku-Kurmanji	Common Voice 22.0 kmr dev common_voice_kmr_24840990.mp3	0.00	reference compared
+ku	ku-Sorani	FLEURS ckb_iq dev 10037088208308542843.wav	3.26	reference compared
+ku	ku-Sorani	FLEURS ckb_iq dev 10049193449524811295.wav	4.72	reference compared
+ku	ku-Sorani	FLEURS ckb_iq dev 1006257020025016188.wav	7.41	reference compared
+lt-lv	lt	FLEURS lt_lt dev 10003907204622388362.wav	1.34	reference compared
+lt-lv	lt	FLEURS lt_lt dev 10091554288202772011.wav	4.79	reference compared
+lt-lv	lt	FLEURS lt_lt dev 10098581695548622530.wav	0.00	reference compared
+lt-lv	lv	FLEURS lv_lv dev 10053818850752203995.wav	0.00	reference compared
+lt-lv	lv	FLEURS lv_lv dev 10119286835378148005.wav	2.04	reference compared
+lt-lv	lv	FLEURS lv_lv dev 10121321833629885114.wav	9.21	reference compared
+mn	mn	FLEURS mn_mn dev 10006407814778220908.wav	9.33	reference compared
+mn	mn	FLEURS mn_mn dev 10031551826755212472.wav	0.00	reference compared
+mn	mn	FLEURS mn_mn dev 10056384480858582529.wav	0.00	reference compared
+my	my	FLEURS my_mm dev 10031156686197511771.wav	5.49	reference compared
+my	my	FLEURS my_mm dev 10073544972710833819.wav	9.23	reference compared
+my	my	FLEURS my_mm dev 10207165333468320061.wav	7.76	reference compared
+nl-sv-no-da-is-af	af	FLEURS af_za dev 1015649832594091373.wav	3.39	reference compared
+nl-sv-no-da-is-af	af	FLEURS af_za dev 10228725739272197039.wav	0.00	reference compared
+nl-sv-no-da-is-af	af	FLEURS af_za dev 10229947204883495232.wav	6.76	reference compared
+nl-sv-no-da-is-af	da	FLEURS da_dk dev 10012421007954814049.wav	0.00	reference compared
+nl-sv-no-da-is-af	da	FLEURS da_dk dev 10113084881655228475.wav	3.85	reference compared
+nl-sv-no-da-is-af	da	FLEURS da_dk dev 10155382650621938825.wav	4.35	reference compared
+nl-sv-no-da-is-af	is	FLEURS is_is dev 10692625424123505098.wav	2.13	reference compared
+nl-sv-no-da-is-af	is	FLEURS is_is dev 11454979434818428267.wav	7.79	reference compared
+nl-sv-no-da-is-af	is	FLEURS is_is dev 12237558880860331773.wav	0.00	reference compared
+nl-sv-no-da-is-af	nl	FLEURS nl_nl dev 10148738716043084663.wav	3.62	reference compared
+nl-sv-no-da-is-af	nl	FLEURS nl_nl dev 10271404704209494365.wav	1.33	reference compared
+nl-sv-no-da-is-af	nl	FLEURS nl_nl dev 1056385735265893247.wav	3.07	reference compared
+nl-sv-no-da-is-af	no-Bokmål	FLEURS nb_no dev 10046662700639273789.wav	2.94	reference compared
+nl-sv-no-da-is-af	no-Bokmål	FLEURS nb_no dev 10095462522187569008.wav	0.00	reference compared
+nl-sv-no-da-is-af	no-Bokmål	FLEURS nb_no dev 10113962476311170198.wav	1.59	reference compared
+nl-sv-no-da-is-af	no-Nynorsk	FLEURS nb_no dev 10046662700639273789.wav	11.76	Bokmål reference; Nynorsk not verified
+nl-sv-no-da-is-af	no-Nynorsk	FLEURS nb_no dev 10095462522187569008.wav	6.38	Bokmål reference; Nynorsk not verified
+nl-sv-no-da-is-af	no-Nynorsk	FLEURS nb_no dev 10113962476311170198.wav	12.70	Bokmål reference; Nynorsk not verified
+nl-sv-no-da-is-af	sv	FLEURS sv_se dev 10092490857974171934.wav	0.00	reference compared
+nl-sv-no-da-is-af	sv	FLEURS sv_se dev 10112081224660951024.wav	0.00	reference compared
+nl-sv-no-da-is-af	sv	FLEURS sv_se dev 10203567529405446063.wav	0.00	reference compared
+pl-cs-sk	cs	FLEURS cs_cz dev 10023071140206119545.wav	0.00	reference compared
+pl-cs-sk	cs	FLEURS cs_cz dev 10051880807723631411.wav	0.00	reference compared
+pl-cs-sk	cs	FLEURS cs_cz dev 10089417768150179380.wav	10.87	reference compared
+pl-cs-sk	pl	FLEURS pl_pl dev 10018492969996036091.wav	0.38	reference compared
+pl-cs-sk	pl	FLEURS pl_pl dev 10288018704489549018.wav	0.00	reference compared
+pl-cs-sk	pl	FLEURS pl_pl dev 10359318086249592912.wav	3.49	reference compared
+pl-cs-sk	sk	FLEURS sk_sk dev 10087018022892355099.wav	1.10	reference compared
+pl-cs-sk	sk	FLEURS sk_sk dev 10168116402223385718.wav	0.00	reference compared
+pl-cs-sk	sk	FLEURS sk_sk dev 1020564495229568920.wav	1.05	reference compared
+ro-sq	ro	FLEURS ro_ro dev 10015838705897580692.wav	8.75	reference compared
+ro-sq	ro	FLEURS ro_ro dev 10079749733289859357.wav	0.00	reference compared
+ro-sq	ro	FLEURS ro_ro dev 10080346825560604313.wav	1.82	reference compared
+ro-sq	sq	Common Voice 22.0 sq dev common_voice_sq_37655594.mp3	3.70	reference compared
+ro-sq	sq	Common Voice 22.0 sq dev common_voice_sq_37655595.mp3	0.00	reference compared
+ro-sq	sq	Common Voice 22.0 sq dev common_voice_sq_37655596.mp3	0.00	reference compared
+ta-te-kn-ml	kn	FLEURS kn_in dev 10042618008895891646.wav	6.57	reference compared
+ta-te-kn-ml	kn	FLEURS kn_in dev 10182398996502272326.wav	11.32	reference compared
+ta-te-kn-ml	kn	FLEURS kn_in dev 10182506356612950813.wav	5.06	reference compared
+ta-te-kn-ml	ml	FLEURS ml_in dev 10132261924607763748.wav	2.87	reference compared
+ta-te-kn-ml	ml	FLEURS ml_in dev 10150508008933154143.wav	8.75	reference compared
+ta-te-kn-ml	ml	FLEURS ml_in dev 10174448706395835589.wav	2.90	reference compared
+ta-te-kn-ml	ta	FLEURS ta_in dev 10105741974673023255.wav	1.60	reference compared
+ta-te-kn-ml	ta	FLEURS ta_in dev 10229295588311841863.wav	2.21	reference compared
+ta-te-kn-ml	ta	FLEURS ta_in dev 10232827384701487425.wav	4.32	reference compared
+ta-te-kn-ml	te	FLEURS te_in dev 1011590415238839102.wav	0.00	reference compared
+ta-te-kn-ml	te	FLEURS te_in dev 10153315959864382944.wav	0.00	reference compared
+ta-te-kn-ml	te	FLEURS te_in dev 10158574978715178510.wav	33.10	reference compared
+tg	tg	FLEURS tg_tj dev 10053607929408154857.wav	0.00	reference compared
+tg	tg	FLEURS tg_tj dev 1020099505151124798.wav	0.00	reference compared
+tg	tg	FLEURS tg_tj dev 10201840618477281012.wav	3.39	reference compared
+th-lo	lo	FLEURS lo_la dev 10060950461775789376.wav	11.76	reference compared
+th-lo	lo	FLEURS lo_la dev 10087309486377060867.wav	15.87	reference compared
+th-lo	lo	FLEURS lo_la dev 10087815345881577091.wav	16.47	reference compared
+th-lo	th	FLEURS th_th dev 10039824435567831360.wav	0.00	reference compared
+th-lo	th	FLEURS th_th dev 10046564361812626104.wav	0.00	reference compared
+th-lo	th	FLEURS th_th dev 10082708870419813426.wav	0.00	reference compared
+tk	tk	Common Voice 22.0 tk dev common_voice_tk_36921853.mp3	1.61	reference compared
+tk	tk	Common Voice 22.0 tk dev common_voice_tk_36921854.mp3	0.00	reference compared
+tk	tk	Common Voice 22.0 tk dev common_voice_tk_36921857.mp3	3.57	reference compared
+tr-az	az	FLEURS az_az dev 1001164909909643102.wav	0.00	reference compared
+tr-az	az	FLEURS az_az dev 10020394196171973418.wav	0.00	reference compared
+tr-az	az	FLEURS az_az dev 10150899263958395367.wav	11.83	reference compared
+tr-az	tr	FLEURS tr_tr dev 10005228519380753710.wav	0.00	reference compared
+tr-az	tr	FLEURS tr_tr dev 1000847601644945595.wav	17.00	reference compared
+tr-az	tr	FLEURS tr_tr dev 10013862322662606214.wav	9.26	reference compared
+tt-ba	ba	Common Voice 22.0 ba dev common_voice_ba_25384094.mp3	0.00	reference compared
+tt-ba	ba	Common Voice 22.0 ba dev common_voice_ba_25384095.mp3	0.00	reference compared
+tt-ba	ba	Common Voice 22.0 ba dev common_voice_ba_25384100.mp3	0.00	reference compared
+tt-ba	tt	Common Voice 22.0 tt dev common_voice_tt_17349242.mp3	0.00	reference compared
+tt-ba	tt	Common Voice 22.0 tt dev common_voice_tt_17349243.mp3	9.52	reference compared
+tt-ba	tt	Common Voice 22.0 tt dev common_voice_tt_17349244.mp3	0.00	reference compared
+uz	en	FLEURS en_us dev 10010138729160973689.wav	0.00	reference compared
+uz	en	FLEURS en_us dev 10035998729701048400.wav	4.69	reference compared
+uz	en	FLEURS en_us dev 1009709090964908274.wav	0.00	reference compared
+uz	uz-Cyrl	FLEURS uz_uz dev 10002654614769396659.wav		script only
+uz	uz-Cyrl	FLEURS uz_uz dev 10006717964432115182.wav		script only
+uz	uz-Cyrl	FLEURS uz_uz dev 10039278052863422447.wav		script only
+uz	uz-Latin-Russian	FLEURS uz_uz dev 10002654614769396659.wav	14.89	reference compared
+uz	uz-Latin-Russian	FLEURS uz_uz dev 10006717964432115182.wav	6.59	reference compared
+uz	uz-Latin-Russian	FLEURS uz_uz dev 10039278052863422447.wav	15.62	reference compared
+uz	uz-Latn	FLEURS uz_uz dev 10002654614769396659.wav	14.89	reference compared
+uz	uz-Latn	FLEURS uz_uz dev 10006717964432115182.wav	5.49	reference compared
+uz	uz-Latn	FLEURS uz_uz dev 10039278052863422447.wav	28.12	reference compared
+vi	vi	FLEURS vi_vn dev 10056093347220194289.wav	7.27	reference compared
+vi	vi	FLEURS vi_vn dev 10096143719994033924.wav	2.94	reference compared
+vi	vi	FLEURS vi_vn dev 10282809127467658620.wav	0.95	reference compared
+yue	yue	FLEURS yue_hant_hk dev 10033329815200977556.wav	5.26	reference compared
+yue	yue	FLEURS yue_hant_hk dev 10085210971428056272.wav	7.41	reference compared
+yue	yue	FLEURS yue_hant_hk dev 10172384069529710044.wav	2.94	reference compared
+zh	zh-Hans	FLEURS cmn_hans_cn dev 10116334326946811387.wav	0.00	reference compared
+zh	zh-Hans	FLEURS cmn_hans_cn dev 10149760684641961155.wav	5.71	reference compared
+zh	zh-Hans	FLEURS cmn_hans_cn dev 10291819997967779677.wav	3.85	reference compared
+zh	zh-Hant	FLEURS cmn_hans_cn dev 10116334326946811387.wav		script only
+zh	zh-Hant	FLEURS cmn_hans_cn dev 10149760684641961155.wav		script only
+zh	zh-Hant	FLEURS cmn_hans_cn dev 10291819997967779677.wav		script only
