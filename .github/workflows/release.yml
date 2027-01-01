@@ -28,7 +28,7 @@ jobs:
         platform: [linux-x64, macos-arm64, macos-x64, windows-x64]
         include:
           - platform: linux-x64
-            os: ubuntu-latest
+            os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             job_name: "Linux (x64)"
           - platform: macos-arm64
@@ -65,7 +65,7 @@ jobs:
           workspaces: src-tauri
 
       - name: Install Linux dependencies
-        if: matrix.os == 'ubuntu-latest'
+        if: matrix.os == 'ubuntu-24.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
