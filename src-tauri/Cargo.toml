@@ -10,6 +10,11 @@ license = "MIT"
 name = "ghostwriter_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# Drives a real app, so it needs the main thread; see scripts/test-hotkeys-e2e.sh.
+[[test]]
+name = "hotkeys_e2e"
+harness = false
+
 # Loads one pack for scripts/make-catalogue.mjs.
 [[example]]
 name = "probe_pack"
