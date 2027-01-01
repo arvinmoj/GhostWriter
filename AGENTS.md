@@ -1,6 +1,6 @@
 # GhostWriter: guide for coding agents
 
-GhostWriter is a Tauri 2 tray utility for macOS, Windows and Linux. A global hotkey copies the selected text, sends it to an LLM with a Markdown instruction file, and pastes the result back. A second hotkey does offline dictation: hold it, speak, release, and the text appears at the cursor. The logic is all Rust, in `src-tauri/`. There is no window or UI: `tauri.conf.json` has `"windows": []`, and `src/main.ts` is an empty placeholder that lets Vite produce `dist/`.
+GhostWriter is a Tauri 2 tray utility for macOS, Windows and Linux. A global hotkey copies the selected text, sends it to an LLM with a Markdown instruction file, and pastes the result back. A second hotkey does offline dictation: hold it, speak, release, and the text appears at the cursor. The logic is Rust, in `src-tauri/`. The only window is Settings, created on demand from the tray (`"windows": []` in `tauri.conf.json` is intentional); its page is plain TypeScript in `src/` and `index.html`.
 
 ## Commands
 
@@ -12,7 +12,9 @@ npm run fetch-models # dictation models -> src-tauri/models/ (gitignored)
 npm run build        # Vite -> dist/; run this before any cargo or tauri command
 npm run tauri dev
 npm run tauri build
-npm run test:scripts # tests for the model download script
+npm run test:scripts # tests for the model download and catalogue scripts
+npm run test:ui      # settings page tests with mocked commands
+npm run typecheck
 ```
 
 `tauri.conf.json` sets `frontendDist: ../dist` but has no `beforeDevCommand`, `beforeBuildCommand` or `devUrl`, so Tauri never builds the frontend for you. It bundles the models as resources, so cargo and tauri commands fail without them.
@@ -55,6 +57,10 @@ There is no JavaScript lint script. Linux needs the apt packages listed in `.git
 | `dictation.rs` | TinyASR `Engine` on a worker thread; model lookup and language choice |
 | `insert.rs` | Puts dictated text at the cursor |
 | `tray.rs`, `about.rs` | Tray menu, recording mark and About dialog |
+| `settings.rs`, `commands.rs` | Settings logic and validation; the Tauri commands over it |
+| `window.rs` | The settings window; closing it leaves the app running |
+| `live.rs` | Registers hotkeys and the engine, and replaces them when settings change |
+| `languages.rs`, `languages/download.rs` | Dictation language list; downloads, verifies, installs and removes packs |
 
 ## Runtime flow
 
@@ -81,9 +87,11 @@ Linux pastes with Shift+Insert, then restores the clipboard and the primary sele
 ## Configuration and providers
 
 - Everything lives in `~/.config/ghostwriter/` on every OS, including Windows. macOS copies an old config from `~/Library/Application Support/ghostwriter` if no new one exists.
-- Settings are re-read on each hotkey press. Changes to `hotkey` or the raw `api_key` need a restart.
+- Settings are re-read on each rewrite. Changes saved in the window apply at once; hand edits to `hotkey`, `dictation` or the raw `api_key` need a restart.
+- `profiles` holds the named providers. The top-level provider, model, URL and key are what rewriting uses; they mirror the active profile and win over it on load.
+- `choose_language` writes `dictation.model` and `dictation.language` at once; the page saves with `keep_language: true` so that Save never undoes it.
 - If `config.json` can't be parsed at startup, the app runs on defaults for that session and notifies the user. The file is left unchanged, and `save_settings_at` refuses to replace a file that doesn't parse. Give new `Settings` fields `#[serde(default)]` (or make them `Option`) so existing configs still load.
-- `dictation` is optional: `enabled` (default `false`), `hotkey` (Ctrl+Space), `model` (`en-fa`) and `language` (`auto`, or a code such as `fa`). Changes need a restart. An invalid hotkey, or one equal to the rewrite hotkey, turns off dictation only.
+- `dictation` is optional: `enabled` (default `false`), `hotkey` (Ctrl+Space), `model` (`en-fa`) and `language` (`auto`, or a code such as `fa`). An invalid hotkey, or one equal to the rewrite hotkey, turns off dictation only.
 - Model files are looked up in `~/.config/ghostwriter/models/` first, then in the bundled resources.
 - Paths are used literally; `$HOME`, `~` and `%APPDATA%` are not expanded.
 - `provider` is `openrouter` (default) or `google`. Other OpenAI-compatible services use `openrouter` with `api_base_url` set to the full chat-completions URL. Google ignores `api_base_url`.
@@ -96,7 +104,9 @@ To add a provider, update `Provider` in `config.rs`, the client and `ApiClient` 
 - A raw `api_key` is converted to `api_key_encrypted` at startup. This is XOR with the hostname plus base64: obfuscation, not real encryption. Changing the hostname makes the stored key unusable.
 - Never log keys, user text, transcripts or audio; existing logs record durations and character counts. Keep recordings in memory only.
 - `lib.rs` limits `enigo` to warnings because its debug logs contain the text it types.
-- Dictation must not use the network. Only `fetch-models` downloads anything, at build time.
+- Recognition must not use the network. Models are downloaded only by `fetch-models` at build time and, after a click in Settings, by `languages/download.rs` from the pinned URLs in `catalogue.json`.
+- Never send a stored key to the settings page; commands return only whether one exists.
+- A new command must be listed in `build.rs`, `commands.rs` and `capabilities/settings.json`.
 - The Gemini key is in the request URL, so don't log that URL or raw `reqwest` errors.
 - API error bodies and proxy URLs are currently logged. Don't extend that pattern.
 - Don't read or print a developer's real `config.json`.
@@ -118,19 +128,15 @@ To add a provider, update `Provider` in `config.rs`, the client and `ApiClient` 
 - API tests must not call real providers.
 - `dictation_tests.rs` uses the real models and skips itself, with a message, if they are missing.
 - `docs_tests.rs` loads the dictation JSON examples in README and HELP, so keep them valid.
-- `scripts/test-audio-e2e.sh` and `scripts/test-dictation-e2e.sh` (Linux) start their own private audio server and display. Run the ignored tests only through these scripts.
+- `languages_tests.rs` uses a local mock server. `languages_real.rs` is ignored and downloads from Hugging Face; run it with a temporary HOME.
+- `scripts/test-audio-e2e.sh`, `test-dictation-e2e.sh`, `test-hotkeys-e2e.sh` and `test-settings-window-e2e.sh` (Linux) start their own private audio server and display. Run the ignored tests only through these scripts.
 
 ## Releases
 
 - Set the same version in `package.json`, `package-lock.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, then run `cargo check` to update `src-tauri/Cargo.lock`.
 - Write `.github/release-notes/v<version>.md` before tagging; the release fails without it.
 - Run the Release workflow by hand on `main` first. It builds everything and publishes nothing.
+- Linux installers are built on `ubuntu-24.04`, not `ubuntu-latest`: a newer glibc there stops them from starting on 24.04.
 - Pushing a `v*` tag runs `release.yml`: builds for Linux x64, macOS arm64 and x64, and Windows x64, then a GitHub release and a Homebrew cask update. Never push a tag unless asked.
 - macOS builds are ad-hoc signed by `scripts/sign_macos.sh`, which needs `TARGET` and looks under `src-tauri/target/$TARGET/`. `npm run build:macos` sets neither `TARGET` nor `--target`, so its signing step fails unless you supply both.
 - Builds with dictation link TinyASR and ship its models, so they are distributed under GPL-3.0 terms; the source stays MIT. Whoever publishes one must also provide the corresponding source; `release.yml` attaches it, packed by `scripts/make-source-archive.sh`. `Cargo.lock` is committed so that it matches the installers. See `THIRD-PARTY-NOTICES.md`.
-
-## Known mismatches
-
-- Default hotkey: the code uses Ctrl+R (Cmd+R on macOS). The README and tray tooltip say Shift is included.
-- The README gives `%APPDATA%\ghostwriter` for Windows; the code doesn't use it.
-- The README links to `CONTRIBUTING.md`, which doesn't exist.

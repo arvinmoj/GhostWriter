@@ -28,7 +28,7 @@ brew install --cask ghostwriter
 **Linux:** Download the AppImage from [Releases](https://github.com/arvinmoj/GhostWriter/releases), then run:
 
 ```bash
-chmod +x GhostWriter-*.AppImage && ./GhostWriter-*.AppImage
+chmod +x GhostWriter_*.AppImage && ./GhostWriter_*.AppImage
 ```
 
 ### Set up rewriting
