@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-list-instructions"
+description = "Enables the list_instructions command without any pre-configured scope."
+commands.allow = ["list_instructions"]
+
+[[permission]]
+identifier = "deny-list-instructions"
+description = "Denies the list_instructions command without any pre-configured scope."
+commands.deny = ["list_instructions"]

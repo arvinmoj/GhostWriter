@@ -3,6 +3,7 @@ pub mod api;
 #[cfg(feature = "dictation")]
 pub mod audio;
 pub mod clipboard;
+pub mod commands;
 pub mod config;
 #[cfg(feature = "dictation")]
 pub mod dictation;
@@ -12,12 +13,18 @@ pub mod hotkey;
 #[cfg(feature = "dictation")]
 mod insert;
 pub mod instructions;
+pub mod languages;
+pub mod live;
 #[cfg(test)]
 mod mock;
 pub mod notify;
+pub mod settings;
 pub mod tray;
+pub mod window;
 
 use std::fs;
+use std::sync::Arc;
+use tauri::Manager;
 
 /// Log filters used when `RUST_LOG` is not set. The PulseAudio client logs an
 /// error, "Client disconnected", each time the microphone is closed normally.
@@ -88,7 +95,7 @@ pub fn run() {
 
     log::info!("Starting GhostWriter v{}", env!("CARGO_PKG_VERSION"));
 
-    tauri::Builder::default()
+    commands::register(tauri::Builder::default())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
@@ -151,18 +158,19 @@ pub fn run() {
                 }
             }
 
-            if let Err(e) = hotkey::init(app.handle(), &_settings) {
-                log::error!("Failed to initialize hotkey: {}", e);
-            }
-
-            #[cfg(feature = "dictation")]
-            if config::dictation_usable(&_settings) {
-                hold_to_talk::init(app.handle(), &_settings.dictation);
-            }
-
             if let Err(e) = tray::create_tray(app) {
                 log::error!("Failed to create tray: {}", e);
             }
+
+            let live = Arc::new(live::for_app(app.handle()));
+            // Failures are logged and shown; startup goes on.
+            live.start(&_settings);
+            let mut ctx = commands::app_ctx(app);
+            ctx.live = Some(live.clone());
+            // What a crash during a download left behind.
+            ctx.remove_leftover_downloads();
+            app.manage(live);
+            app.manage(ctx);
 
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -170,9 +178,26 @@ pub fn run() {
             log::info!("GhostWriter initialized successfully");
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .on_window_event(live::on_window_event)
+        .on_window_event(window::on_window_event)
+        .build(tauri::generate_context!())
         .unwrap_or_else(|e| {
             log::error!("GhostWriter fatal error: {}", e);
             std::process::exit(1);
+        })
+        .run(|app, event| match event {
+            // Closing the settings window must leave the tray and hotkeys.
+            tauri::RunEvent::ExitRequested { code, api, .. } => {
+                if window::keeps_running(code) {
+                    api.prevent_exit();
+                }
+            }
+            // Quitting cancels a download.
+            tauri::RunEvent::Exit => {
+                if let Some(ctx) = app.try_state::<settings::Ctx>() {
+                    ctx.stop_download();
+                }
+            }
+            _ => {}
         });
 }

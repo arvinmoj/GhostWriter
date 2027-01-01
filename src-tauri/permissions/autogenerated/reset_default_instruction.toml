@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-reset-default-instruction"
+description = "Enables the reset_default_instruction command without any pre-configured scope."
+commands.allow = ["reset_default_instruction"]
+
+[[permission]]
+identifier = "deny-reset-default-instruction"
+description = "Denies the reset_default_instruction command without any pre-configured scope."
+commands.deny = ["reset_default_instruction"]

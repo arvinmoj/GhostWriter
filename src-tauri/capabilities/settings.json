@@ -1,0 +1,32 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "settings",
+  "description": "The settings window: its own commands and nothing else",
+  "windows": ["settings"],
+  "permissions": [
+    "allow-get-settings",
+    "allow-open-config-folder",
+    "allow-close-settings-window",
+    "allow-save-settings",
+    "allow-suspend-hotkeys",
+    "allow-resume-hotkeys",
+    "allow-set-profile-key",
+    "allow-remove-profile-key",
+    "allow-test-connection",
+    "allow-list-packs",
+    "allow-list-pack-languages",
+    "allow-list-instructions",
+    "allow-read-instruction",
+    "allow-save-instruction",
+    "allow-create-instruction",
+    "allow-rename-instruction",
+    "allow-delete-instruction",
+    "allow-select-instruction",
+    "allow-reset-default-instruction",
+    "allow-list-languages",
+    "allow-choose-language",
+    "allow-download-status",
+    "allow-cancel-download",
+    "allow-remove-language-pack"
+  ]
+}

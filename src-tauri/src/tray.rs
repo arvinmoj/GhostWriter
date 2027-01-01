@@ -1,3 +1,4 @@
+use std::sync::Mutex;
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem},
@@ -12,6 +13,15 @@ mod tests {
     fn test_module_compiles() {
         // Compile verification — tray requires a running Tauri app
         assert!(true);
+    }
+
+    #[test]
+    fn the_tooltip_names_the_hotkey_that_works() {
+        assert_eq!(
+            super::tooltip_text(Some("ctrl+shift+r")),
+            "GhostWriter - Press Ctrl+Shift+R to transform text"
+        );
+        assert_eq!(super::tooltip_text(None), "GhostWriter - no rewrite hotkey");
     }
 
     #[cfg(feature = "dictation")]
@@ -70,19 +80,52 @@ impl RecordingMark {
 #[cfg(feature = "dictation")]
 impl Drop for RecordingMark {
     fn drop(&mut self) {
-        self.set(TOOLTIP, |icon| icon);
+        self.set(&current_tooltip(), |icon| icon);
     }
 }
 
 const ICON: &[u8] = include_bytes!("../icons/icon.png");
-const TOOLTIP: &str = "GhostWriter - Press Cmd+Shift+R to transform text";
+/// The rewrite hotkey that works, as `live` last reported it.
+static HOTKEY: Mutex<Option<String>> = Mutex::new(None);
+
+fn tooltip_text(hotkey: Option<&str>) -> String {
+    let Some(hotkey) = hotkey else {
+        return "GhostWriter - no rewrite hotkey".to_string();
+    };
+    let keys: Vec<String> = hotkey
+        .split('+')
+        .map(|key| {
+            let mut chars = key.chars();
+            chars
+                .next()
+                .map(|first| first.to_uppercase().chain(chars).collect())
+                .unwrap_or_default()
+        })
+        .collect();
+    format!("GhostWriter - Press {} to transform text", keys.join("+"))
+}
+
+fn current_tooltip() -> String {
+    tooltip_text(HOTKEY.lock().unwrap_or_else(|e| e.into_inner()).as_deref())
+}
+
+/// Puts the hotkey in the tooltip.
+pub(crate) fn show_hotkey(app: &tauri::AppHandle, hotkey: Option<&str>) {
+    *HOTKEY.lock().unwrap_or_else(|e| e.into_inner()) = hotkey.map(str::to_string);
+    if let Some(tray) = app.try_state::<tauri::tray::TrayIcon>() {
+        if let Err(e) = tray.set_tooltip(Some(current_tooltip())) {
+            log::warn!("Could not update the tray tooltip: {}", e);
+        }
+    }
+}
 
 pub fn create_tray(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let quit = MenuItem::with_id(app, "quit", "Quit GhostWriter", true, None::<&str>)?;
     let about = MenuItem::with_id(app, "about", "About GhostWriter", true, None::<&str>)?;
     let separator = MenuItem::with_id(app, "sep", "─────────────", false, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Settings…", true, None::<&str>)?;
 
-    let menu = Menu::with_items(app, &[&about, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&settings, &about, &separator, &quit])?;
 
     let icon = Image::from_bytes(ICON)?;
     log::info!("Loaded tray icon successfully, size: {} bytes", ICON.len());
@@ -90,12 +133,21 @@ pub fn create_tray(app: &App) -> Result<(), Box<dyn std::error::Error>> {
     let tray = TrayIconBuilder::new()
         .icon(icon)
         .menu(&menu)
-        .tooltip(TOOLTIP)
+        .tooltip(current_tooltip())
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "quit" => {
                 log::info!("Quit requested from tray");
                 app.exit(0);
+            }
+            "settings" => {
+                let app = app.clone();
+                // Not in this handler: see `window::open`.
+                std::thread::spawn(move || {
+                    if let Err(e) = crate::window::open(&app) {
+                        log::error!("Could not open the settings window: {}", e);
+                    }
+                });
             }
             "about" => {
                 log::info!("About clicked");

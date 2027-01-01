@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remove-language-pack"
+description = "Enables the remove_language_pack command without any pre-configured scope."
+commands.allow = ["remove_language_pack"]
+
+[[permission]]
+identifier = "deny-remove-language-pack"
+description = "Denies the remove_language_pack command without any pre-configured scope."
+commands.deny = ["remove_language_pack"]

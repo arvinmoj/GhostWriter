@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-delete-instruction"
+description = "Enables the delete_instruction command without any pre-configured scope."
+commands.allow = ["delete_instruction"]
+
+[[permission]]
+identifier = "deny-delete-instruction"
+description = "Denies the delete_instruction command without any pre-configured scope."
+commands.deny = ["delete_instruction"]

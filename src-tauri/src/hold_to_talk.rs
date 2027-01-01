@@ -1,33 +1,29 @@
 //! Dictation hotkey: hold to record, release to insert what was said.
 
-use crate::config::DictationConfig;
-use crate::dictation::{model_dirs, Engine};
+use crate::dictation::Engine;
 use crate::hotkey::{Busy, PROCESSING};
 use crate::{audio, insert, notify, tray};
 use std::sync::atomic::AtomicBool;
 use std::sync::{mpsc, Arc, Mutex, MutexGuard};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-/// Registers the dictation hotkey and starts loading the models. A hotkey that
-/// cannot be registered is reported in a notification.
-pub fn init(app: &AppHandle, config: &DictationConfig) {
-    let shortcut = crate::hotkey::hotkey_config_to_shortcut(&config.hotkey);
-    let bundled = app.path().resource_dir().ok().map(|d| d.join("models"));
-    let engine = Engine::start(&config.model, &config.language, model_dirs(bundled));
-    match register(app, &shortcut, Arc::new(engine)) {
-        Ok(()) => log::info!("Dictation hotkey registered: {}", shortcut),
-        Err(e) => notify::error(app, "Dictation error", &registration_error(&shortcut, &e)),
-    }
-}
-
-fn register(app: &AppHandle, shortcut: &str, engine: Arc<Engine>) -> Result<(), String> {
-    let shortcut: Shortcut = shortcut.parse().map_err(|e| format!("{e}"))?;
+/// Registers the dictation hotkey. Each press records with the engine that
+/// `engine` holds then.
+pub(crate) fn register(
+    app: &AppHandle,
+    shortcut: Shortcut,
+    engine: Arc<Mutex<Option<Arc<Engine>>>>,
+) -> Result<(), String> {
     let talk = HoldToTalk::new(&PROCESSING);
     app.global_shortcut()
         .on_shortcut(shortcut, move |app, _shortcut, event| match event.state {
             ShortcutState::Pressed => {
-                let (app, engine) = (app.clone(), engine.clone());
+                let current = engine.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                let Some(engine) = current else {
+                    return;
+                };
+                let app = app.clone();
                 talk.pressed(move |released| {
                     if let Err(e) = dictate(&app, &engine, released) {
                         let (title, body) = notify::classify(&e);
@@ -114,31 +110,9 @@ impl HoldToTalk {
     }
 }
 
-/// Body of the notification shown when the hotkey cannot be registered.
-fn registration_error(shortcut: &str, error: &str) -> String {
-    let reason = if error.contains("already registered") {
-        "another app already uses it"
-    } else {
-        error
-    };
-    format!(
-        "Dictation is off: could not register {shortcut} ({reason}). Set another dictation.hotkey in config.json and restart."
-    )
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_registration_error_names_the_shortcut_and_the_reason() {
-        let taken = registration_error("ctrl+space", "HotKey already registered: HotKey { .. }");
-        assert!(taken.contains("ctrl+space"), "{taken}");
-        assert!(taken.contains("another app"), "{taken}");
-        assert!(!taken.contains("HotKey {"), "{taken}");
-        let other = registration_error("ctrl+f35", "Unknown scancode");
-        assert!(other.contains("ctrl+f35") && other.contains("Unknown scancode"));
-    }
 
     use std::sync::atomic::Ordering;
     use std::time::{Duration, Instant};

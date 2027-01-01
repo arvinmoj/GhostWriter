@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-select-instruction"
+description = "Enables the select_instruction command without any pre-configured scope."
+commands.allow = ["select_instruction"]
+
+[[permission]]
+identifier = "deny-select-instruction"
+description = "Denies the select_instruction command without any pre-configured scope."
+commands.deny = ["select_instruction"]

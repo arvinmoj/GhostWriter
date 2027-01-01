@@ -60,7 +60,10 @@ pub fn model_dirs(bundled: Option<PathBuf>) -> Vec<PathBuf> {
 }
 
 /// `None` means auto detection; otherwise the pack's own code for `language`.
-fn resolve_language(language: &str, langs: &[&str]) -> Result<Option<String>, DictationError> {
+pub(crate) fn resolve_language(
+    language: &str,
+    langs: &[&str],
+) -> Result<Option<String>, DictationError> {
     let wanted = language.trim().to_lowercase().replace('_', "-");
     if wanted == "auto" {
         return Ok(None);
@@ -156,6 +159,42 @@ fn catch_panic(
         .unwrap_or_else(|_| Err(DictationError::Recognition("internal error".into())))
 }
 
+/// The languages of a pack, read from the pack itself, and whether automatic
+/// detection is available. Loads the pack, so do not call it on the UI thread.
+pub fn pack_languages(
+    model: &str,
+    dirs: &[PathBuf],
+) -> Result<(Vec<String>, bool), DictationError> {
+    let asr = find_file(&pack_file(model)?, dirs)?;
+    let languages = file_languages(&asr, dirs)?;
+    Ok((languages, find_file("tinylid.bin", dirs).is_ok()))
+}
+
+/// The languages of the pack at `asr`, found by loading it.
+pub(crate) fn file_languages(
+    asr: &std::path::Path,
+    dirs: &[PathBuf],
+) -> Result<Vec<String>, DictationError> {
+    let file = asr
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let vad = find_file("silero_vad.onnx", dirs)?;
+    let broken = |reason: &str| DictationError::Load(format!("{file}: {reason}"));
+    // A damaged pack must be an error, not the end of the caller.
+    let loaded = std::panic::catch_unwind(|| {
+        Models::load_file(asr, vad).map(|m| {
+            m.langs()
+                .iter()
+                .map(|code| code.to_string())
+                .collect::<Vec<_>>()
+        })
+    });
+    loaded
+        .map_err(|_| broken("the file is damaged"))?
+        .map_err(broken)
+}
+
 type Reply = mpsc::Sender<Result<String, DictationError>>;
 
 /// The loaded models, owned by a worker thread for the life of the engine.
@@ -193,6 +232,8 @@ impl Engine {
                 // The caller may have gone away; nothing to do then.
                 let _ = reply.send(result);
             }
+            drop(loaded);
+            log::info!("Dictation models unloaded");
         });
         Self { requests }
     }

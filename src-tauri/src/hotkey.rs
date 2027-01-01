@@ -78,20 +78,10 @@ fn cleanup_plan(saved_empty: bool, paste_dispatched: bool) -> (bool, bool) {
     (paste_dispatched, !saved_empty)
 }
 
-pub fn init(app: &AppHandle, settings: &crate::config::Settings) -> Result<(), String> {
-    let shortcut = hotkey_config_to_shortcut(&settings.hotkey);
-    register_hotkey(app, &shortcut)?;
-    log::info!("Global hotkey registered: {}", shortcut);
-    Ok(())
-}
-
-pub fn register_hotkey(app: &AppHandle, shortcut: &str) -> Result<(), String> {
-    let parsed: Shortcut = shortcut
-        .parse()
-        .map_err(|e| format!("Failed to parse shortcut: {}", e))?;
-
+/// Registers the rewrite hotkey.
+pub(crate) fn register(app: &AppHandle, shortcut: Shortcut) -> Result<(), String> {
     app.global_shortcut()
-        .on_shortcut(parsed, move |app, _shortcut, event| {
+        .on_shortcut(shortcut, move |app, _shortcut, event| {
             if event.state != ShortcutState::Pressed {
                 return;
             }
@@ -106,9 +96,7 @@ pub fn register_hotkey(app: &AppHandle, shortcut: &str) -> Result<(), String> {
                 });
             }
         })
-        .map_err(|e| format!("Failed to register hotkey: {}", e))?;
-
-    Ok(())
+        .map_err(|e| e.to_string())
 }
 
 fn process_text(_app: &AppHandle) -> Result<(), String> {

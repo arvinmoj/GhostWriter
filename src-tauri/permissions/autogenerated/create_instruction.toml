@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-create-instruction"
+description = "Enables the create_instruction command without any pre-configured scope."
+commands.allow = ["create_instruction"]
+
+[[permission]]
+identifier = "deny-create-instruction"
+description = "Denies the create_instruction command without any pre-configured scope."
+commands.deny = ["create_instruction"]
