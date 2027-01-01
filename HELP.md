@@ -1,205 +1,105 @@
-# GhostWriter - Help & Usage Guide
+# GhostWriter Help
 
-## Getting Started
+## Open Settings
 
-GhostWriter is a system-wide AI text refiner that works in any application. Once configured, simply select text and press your hotkey to transform it using AI.
+Launch GhostWriter and choose **Settings…** from the tray or menu bar icon. If the panel is already open, the menu item brings it to the front. Closing the panel leaves GhostWriter and its shortcuts running. To stop the app, choose **Quit** from the tray.
 
-## Step 1: Get an API Key
+Click **Save settings** to apply profile changes, the active profile, shortcuts, dictation settings, and the proxy. The panel warns before closing with unsaved edits; choosing **Quit** from the tray exits at once and discards them. If a save is rejected, correct the reported fields and save again; it doesn't replace the saved configuration. Changes saved from the panel don't require a restart. API key and instruction actions have their own buttons and apply separately.
 
-GhostWriter supports multiple AI providers. Choose the one that fits your needs:
+## Providers and API keys
 
-### Option A: OpenCode Zen (Free models available)
-1. Visit [https://opencode.ai/zen](https://opencode.ai/zen)
-2. Sign up and create an API key
-3. Recommended free model: **Big Pickle** (`big-pickle`), 200K context
-4. Set `api_base_url` to `https://opencode.ai/zen/v1/chat/completions` in your config
+1. Get an API key from your provider, such as [OpenRouter](https://openrouter.ai/), [Google AI Studio](https://aistudio.google.com/apikey), or [OpenCode Zen](https://opencode.ai/zen).
+2. In **Providers**, click **Add profile**. Give it a **Name**, select a **Provider type**, and enter the **Model** ID from your provider's catalog.
+   - **OpenRouter:** choose **OpenRouter / OpenAI-compatible** and leave **Base URL** blank. An example model ID is `openai/gpt-4o-mini`.
+   - **Google Gemini:** choose **Google Gemini** and enter a Gemini model ID, for example `gemini-2.5-flash`. Google ignores **Base URL**.
+   - **Other OpenAI-compatible services:** choose **OpenRouter / OpenAI-compatible** and enter the full chat-completions URL, not just the host or `/v1`. For OpenCode Zen, use `https://opencode.ai/zen/v1/chat/completions` with a model your account can access.
+3. Click **Use for rewriting**, then **Save settings** to save and activate the profile. For a profile you want to keep but not use yet, skip **Use for rewriting**. Selecting a profile in the dropdown only opens it for editing.
+4. Enter the key in **API key** and click **Save key**. A new profile must be saved before its key can be saved. The field clears after saving and shows **Key saved** without revealing the stored value. Blank keeps the existing key; **Remove key** clears it after confirmation.
+5. Click **Test connection** to send one request with fixed sample text and a fixed instruction, not your document or selected prompt. It uses the current provider fields and proxy, and the entered key if present or the saved key otherwise. Testing does not save settings or switch the active profile. Your provider's usage limits and pricing still apply.
 
-### Option B: OpenRouter (200+ models, pay-per-use)
-1. Visit [https://openrouter.ai](https://openrouter.ai)
-2. Sign up for a free account
-3. Navigate to **Account → API Keys**
-4. Create a new API key (it will start with `sk-or-...`)
-5. Copy the key - you'll need it for the next step
+To switch providers, pick the profile, click **Use for rewriting**, then **Save settings**. To remove a profile and its key, choose **Delete profile** and save; at least one profile must remain.
 
-### Option C: Google Gemini Direct (free tier available)
-1. Visit [https://aistudio.google.com/apikey](https://aistudio.google.com/apikey)
-2. Create a free API key
-3. Set `provider: "google"` and `model: "gemini-2.5-flash"` in your config
-4. No `api_base_url` needed — connects directly to Google's API
+## Rewrite: instructions and shortcut
 
-## Step 2: Configure GhostWriter
+Instructions are Markdown files. The app creates `instructions/default.md` in its config folder. You can use it as-is or write something like:
 
-Create the config file in the appropriate location for your operating system:
-
-#### macOS
-```bash
-mkdir -p ~/.config/ghostwriter
-cat > ~/.config/ghostwriter/config.json << EOF
-{
-  "api_key_encrypted": "",
-  "api_key": null,
-  "provider": "openrouter",
-  "model": "openai/gpt-4o-mini",
-  "instruction_file": "$HOME/.config/ghostwriter/instructions/default.md",
-  "hotkey": {
-    "modifiers": ["cmd", "shift"],
-    "key": "r"
-  },
-  "proxy_url": null,
-  "api_base_url": null,
-  "first_run": false
-}
-EOF
+```markdown
+Fix grammar, spelling, and punctuation. Preserve my meaning and tone.
 ```
 
-#### Linux
-```bash
-mkdir -p ~/.config/ghostwriter
-cat > ~/.config/ghostwriter/config.json << EOF
-{
-  "api_key_encrypted": "",
-  "api_key": null,
-  "provider": "openrouter",
-  "model": "openai/gpt-4o-mini",
-  "instruction_file": "$HOME/.config/ghostwriter/instructions/default.md",
-  "hotkey": {
-    "modifiers": ["ctrl", "shift"],
-    "key": "r"
-  },
-  "proxy_url": null,
-  "api_base_url": null,
-  "first_run": false
-}
-EOF
-```
+- Pick a file under **Instruction files** to open it. Edit **Instruction text (Markdown)** and click **Save instruction** to write the text. Click **Use for rewriting** to make that file the active instruction. Opening it for editing alone doesn't change the active instruction.
+- To make a new prompt, type a plain file name such as `translate.md` under **Name for new or renamed file**, click **Create file**, then edit and save its text. For example: “Translate to French. Preserve proper names and formatting.”
+- **Rename file** and **Delete file** manage files inside the instructions folder. You can't delete the active file; switch to another instruction first. `default.md` can't be renamed or deleted in the panel; **Reset default** restores its built-in text. A file outside the folder that's already selected in `config.json` can be edited in the panel, but the panel doesn't browse for external files.
 
-#### Windows (PowerShell)
-```powershell
-$configDir = "$env:APPDATA\ghostwriter"
-New-Item -ItemType Directory -Force -Path $configDir
-@"
-{
-  "api_key_encrypted": "",
-  "api_key": null,
-  "provider": "openrouter",
-  "model": "openai/gpt-4o-mini",
-  "instruction_file": "$env:APPDATA\ghostwriter\instructions\default.md",
-  "hotkey": {
-    "modifiers": ["ctrl"],
-    "key": "r"
-  },
-  "proxy_url": null,
-  "api_base_url": null,
-  "first_run": true
-}
-"@ | Set-Content -Path "$configDir\config.json" -Encoding UTF8
-```
+The default rewrite shortcut is **Cmd+R** on macOS and **Ctrl+R** on Windows and Linux. Select text in an editable field and use the shortcut. GhostWriter copies the selection, sends the text and instruction to the active provider, and pastes the response. If the clipboard is empty or unchanged after copying, GhostWriter tries Select All and Copy. Only use the shortcut where you're comfortable sending the text to your provider.
 
-Then restart GhostWriter. You can set `"api_key"` to your raw key in the config file — GhostWriter will auto-encrypt it and clear the plain-text field on next startup.
+To change either shortcut, open **Rewrite** or **Dictation**, click **Record shortcut**, press the combination, then click **Save settings**. GhostWriter suspends its shortcuts while recording the combination. Press **Esc** or click **Cancel recording** to cancel. Choose different combinations for rewrite and enabled dictation. If a new shortcut can't be registered, the panel reports the problem instead of saving it.
 
-## Step 3: Create Instruction Files
+## Offline dictation
 
-Instruction files tell GhostWriter how to process your text. They're simple Markdown files stored in the instructions directory within your config folder.
+1. Open **Dictation** and check **Enable offline dictation**. Dictation is off by default. If the page says dictation isn't included, your build doesn't have the feature.
+2. Pick a language from the list (see below). **English** and **Persian** are included.
+3. Click **Save settings** if you enabled dictation in step 1. Focus the text field where you want the result, hold **Ctrl+Space** (the default), speak, then release. The tray icon shows a red dot while the microphone is on.
 
-### Default Instruction File
-GhostWriter automatically creates the default instruction file in your config directory:
-- **macOS**: `~/.config/ghostwriter/instructions/default.md`
-- **Linux**: `~/.config/ghostwriter/instructions/default.md`
-- **Windows**: `%APPDATA%\ghostwriter\instructions\default.md`
+### Choose a language
 
-With content:
-```
-You are a helpful AI assistant. Improve the user's text for clarity, grammar, and style while preserving the original meaning and tone. Focus on making the text more professional and polished without adding unnecessary information.
-```
+- Search by English name, the language's own name or its code. With the keyboard, press **Down** from the search box to reach the results and **Enter** to choose.
+- Each language shows **In use**, **Ready** (already installed) or its download size. Packs are about 30 to 40 MB and come from [TinyASR on Hugging Face](https://huggingface.co/TelegramMessenger/TinyASR). One pack can cover several languages, so others may become **Ready** too.
+- Clicking a language does the rest: download, check, install and select. It takes effect at once, without **Save settings**, and leaves your other unsaved edits alone. It doesn't switch dictation on; use **Turn on dictation** for that.
+- One download runs at a time. You can **Cancel** or **Retry** it. Closing Settings doesn't stop it; quitting GhostWriter does, and the next try starts over. If you choose another language meanwhile, the download is kept but doesn't replace your choice.
+- **Use Automatic** detects the language among those of the current pack only, which the page lists.
+- Recognition is offline. Only the download needs the internet, and nothing about you, your audio or your text is sent. It uses the **Proxy URL** if set, otherwise the system proxy.
+- Downloaded packs are stored in the `models` folder inside the config folder. Under **Packs you downloaded or added**, **Remove** deletes a downloaded pack that isn't in use.
 
-### Custom Instruction Examples
+If a download fails, the page says why. Check your connection, the proxy setting and free disk space, then click **Retry**. The language you were using keeps working.
 
-**Grammar Fix (`grammar.md`):**
-```
-You are a professional editor. Correct all grammar, spelling, and punctuation errors.
-Preserve the original tone and style. Do not add or remove information.
-```
+### Advanced: add a pack by hand
 
-**Translation to French (`translate_french.md`):**
-```
-Translate the following text to French.
-Keep technical terms and proper nouns in their original English form.
-Maintain the original tone and formatting.
-```
+You don't need this for listed languages. To use a compatible `.tzf` pack of your own, put it in the `models` folder (**Advanced → Open config folder**, create `models` if needed), then reopen Settings and choose one of its languages under **Packs you downloaded or added**. A `.tzf.gz` file must be decompressed first. A file there takes precedence over a bundled pack of the same name. The app looks for `silero_vad.onnx` (voice activity detection) and `tinylid.bin` (for Automatic) in the same order.
 
-**Friendly Tone (`friendly.md`):**
-```
-Rewrite the following text in a warm, friendly, and conversational tone.
-Make it feel natural and approachable while preserving the core message.
-```
+### What to expect
 
-**Code Review (`code_review.md`):**
-```
-You are a senior software engineer. Review the code for:
-- Bugs and logic errors
-- Performance issues
-- Security vulnerabilities
-- Code style and best practices
-Provide specific, actionable suggestions for improvement.
-```
+- Speech is transcribed after you release the shortcut. Silence and recordings under half a second insert nothing. A recording stops after five minutes. GhostWriter uses the system's default microphone.
+- Let go of the modifiers after releasing the main key. GhostWriter waits up to five seconds for Ctrl, Shift, Alt, and Super to be released before inserting. On Linux, it uses Shift+Insert and restores the clipboard and primary selection after a successful insert. If a notification says your text is still on the clipboard, paste it manually.
+- Rewrite and dictation don't run at the same time. Dictation doesn't use an API key, and recognition doesn't use the network; only a language download does. Audio stays in memory during capture and recognition and is not saved to disk. Rewriting dictated text is a separate action that sends the text to the configured endpoint.
+- Dictation has been tested on Linux/X11. macOS and Windows dictation have not been verified. Wayland is not supported. See [the README license section](README.md#license) for distribution terms.
 
-**Concise Summary (`concise.md`):**
-```
-Shorten the following text to half its length without losing essential information.
-Be direct and concise. Remove filler words and redundant phrases.
-```
+## Advanced: config.json reference
 
-To use a custom instruction file, update your config with the appropriate path for your OS:
-```json
-{
-  "instruction_file": "/path/to/your/instructions/grammar.md"
-}
-```
-Examples:
-- **macOS**: `"$HOME/.config/ghostwriter/instructions/grammar.md"`
-- **Linux**: `"/home/yourname/.config/ghostwriter/instructions/grammar.md"`
-- **Windows**: `"%APPDATA%\\ghostwriter\\instructions\\grammar.md"`
+**Advanced** shows the app version and config path. **Open config folder** opens `~/.config/ghostwriter/` on macOS and Linux, or `%USERPROFILE%\.config\ghostwriter\` on Windows. The folder contains `config.json`, the `instructions/` directory, and the `models/` directory for downloaded or hand-added packs. Use **Proxy URL** to set an optional HTTP, HTTPS, or SOCKS5 proxy for API calls, connection tests and language downloads. Leave it blank for no explicit proxy.
 
-## Step 4: Using the Hotkey
+Use the panel for live changes. GhostWriter doesn't watch the file for manual edits: rewriting reads `config.json` on each press, but manually editing it doesn't re-register shortcuts or reconfigure running dictation. For hand edits to those settings, quit before editing and relaunch afterward, or use the panel instead. To see edits in the panel, close and reopen it. If the file can't be parsed, Settings refuses to overwrite it. Fix the file outside the app, then click **Reload** in the panel to resume editing.
 
-### Default Hotkey
-- **macOS**: `Cmd + Shift + R`
-- **Windows/Linux**: `Ctrl + Shift + R`
+### Provider profiles and precedence
 
-### Usage Flow
-1. Select text in any application (Notes, Word, Slack, IDE, browser, etc.)
-2. Press the hotkey
-3. GhostWriter will:
-   - Try `Cmd+C`/`Ctrl+C` to copy any existing selection
-   - If nothing is selected, fall back to `Cmd+A`/`Ctrl+A` (Select All) then `Cmd+C`/`Ctrl+C`
-   - Send your text + instruction to the configured AI provider
-   - Wait for the AI response
-   - Simulate `Cmd+V`/`Ctrl+V` (Paste) to replace original text
-4. The transformed text appears instantly!
+| Field | Meaning |
+| --- | --- |
+| `profiles` | Array of profiles, each with a unique string `id`, display `name`, `provider`, `model`, optional `api_base_url`, and its own `api_key_encrypted`. The panel manages IDs. |
+| `active_profile` | The ID of the profile in use for rewriting. |
+| `provider` | Top-level provider used for rewrite: `openrouter` (default; also used for OpenAI-compatible endpoints) or `google`. |
+| `model` | Top-level model ID used for rewrite. The default is `openai/gpt-4o-mini`. |
+| `api_base_url` | Top-level full chat-completions URL for `openrouter` profiles. `null` uses OpenRouter's default endpoint; Google ignores it. |
+| `api_key_encrypted` | Top-level stored key for rewrite; the matching field on each profile holds that profile's key. Leave these fields to the app. |
+| `api_key` | Legacy plaintext input at the top level, normally `null`. Startup converts a non-empty legacy key into the stored form and clears the plaintext field if the save succeeds. Prefer **Save key**. |
 
-### Hotkey Customization
-To change the hotkey, edit your config file:
-```json
-{
-  "hotkey": {
-    "modifiers": ["cmd", "option"],
-    "key": "t"
-  }
-}
-```
-Valid modifier keys: `cmd` (or `super`), `ctrl`, `alt`, `option`, `shift`
-Valid key: a letter or number (a-z, 0-9), `space`, `f1` to `f24`, `enter`, `tab` and similar named keys
-The same format is used for the dictation hotkey (see Step 5).
+An older file without `profiles` or `active_profile` loads as a single **Default** profile. Saving through the panel mirrors the active profile's `provider`, `model`, `api_base_url`, and `api_key_encrypted` to the top level. **On load, the top-level values win.** If the current active profile already matches those four values, it stays active. Otherwise GhostWriter prefers an existing profile that matches. If none matches, it updates the profile addressed by `active_profile`, or creates a **Default** profile when that ID is missing or unknown. Editing only `active_profile` isn't enough to switch providers; use the panel or keep the four top-level values in sync.
 
-## Step 5: Dictation (offline speech to text, optional)
+The name `api_key_encrypted` is historical. The stored form is **obfuscation, not secure encryption**. It is tied to the machine's hostname; after changing hostnames or moving your config to another computer, you may need to enter keys again. Keep config files and backups private. The panel only shows whether a key exists and never displays the saved value.
 
-Hold a hotkey, speak, release, and the text appears at the cursor. It runs on your computer (English and Persian), needs no API key and is **off until you enable it**.
+### Other fields
 
-> Tested on Linux with X11 only, and not yet with a real microphone. **Wayland is not supported.** macOS and Windows are **untested**.
+| Field | Meaning |
+| --- | --- |
+| `instruction_file` | Path to the Markdown prompt. The default is `instructions/default.md` inside the config folder. Use a literal full path; GhostWriter does not expand `~`, `$HOME`, or `%USERPROFILE%` in JSON. |
+| `hotkey` | Rewrite shortcut object with `modifiers` and `key`. Default: `cmd` + `r` on macOS, `ctrl` + `r` elsewhere. |
+| `proxy_url` | Optional API proxy URL (`http://`, `https://`, or `socks5://`), or `null`. |
+| `first_run` | App-managed flag; leave it alone. |
+| `dictation` | Optional object; defaults to off. `enabled` turns it on, `hotkey` defaults to `ctrl` + `space`, `model` is a pack filename without `.tzf` (default `en-fa`), and `language` defaults to `auto`. For a fixed language, use a code supplied by the selected pack, such as `en` or `fa` for `en-fa`. |
 
-### Turn it on
-1. Start GhostWriter once so that `config.json` exists (`~/.config/ghostwriter/config.json`; on Windows `C:\Users\you\.config\ghostwriter\config.json`).
-2. Add this block to the JSON, with a comma after the entry before it:
+Modifier names include `cmd` (or `super`), `ctrl`, `alt` (or `option`), and `shift`. Keys can be letters, digits, or names such as `space`, `enter`, or `f9`. Use at least one modifier to avoid catching ordinary typing.
+
+To enable dictation by hand, replace or add this property inside the existing top-level JSON object, keeping the surrounding commas valid:
+
 ```json
 "dictation": {
   "enabled": true,
@@ -208,7 +108,9 @@ Hold a hotkey, speak, release, and the text appears at the cursor. It runs on yo
   "language": "auto"
 }
 ```
-For example, a whole file:
+
+This complete Linux example has one profile, dictation on, and no API key. Replace the example instruction path with yours. Escape backslashes in Windows paths, and use `cmd` for the default rewrite shortcut on macOS. Don't overwrite a working config just to enable dictation.
+
 ```json
 {
   "api_key_encrypted": "",
@@ -216,9 +118,20 @@ For example, a whole file:
   "provider": "openrouter",
   "model": "openai/gpt-4o-mini",
   "instruction_file": "/home/yourname/.config/ghostwriter/instructions/default.md",
-  "hotkey": { "modifiers": ["ctrl", "shift"], "key": "r" },
+  "hotkey": { "modifiers": ["ctrl"], "key": "r" },
   "proxy_url": null,
   "api_base_url": null,
+  "profiles": [
+    {
+      "id": "profile-1",
+      "name": "Default",
+      "provider": "openrouter",
+      "model": "openai/gpt-4o-mini",
+      "api_base_url": null,
+      "api_key_encrypted": ""
+    }
+  ],
+  "active_profile": "profile-1",
   "first_run": false,
   "dictation": {
     "enabled": true,
@@ -228,195 +141,14 @@ For example, a whole file:
   }
 }
 ```
-3. Quit GhostWriter from the tray menu and start it again. Dictation settings are read only at start-up.
-4. Put the cursor in a text field, **hold `Ctrl+Space`, speak, release.** The tray icon shows a red dot while the microphone is on.
-
-### Settings
-Everything is optional; missing fields take the default shown.
-
-| Field | Default | Meaning |
-|-------|---------|---------|
-| `enabled` | `false` | Turns dictation on |
-| `hotkey` | `ctrl` + `space` | Same format as the rewrite hotkey. Must differ from it, or dictation is switched off for the session |
-| `model` | `"en-fa"` | Model pack: the file `<model>.tzf` |
-| `language` | `"auto"` | `"auto"`, or force `"en"` or `"fa"` |
-
-- **Change the hotkey:** edit `dictation.hotkey`, e.g. `{ "modifiers": ["alt"], "key": "f9" }`, and restart.
-- **Force Persian or English:** `"language": "fa"` or `"en"`. Do this if automatic detection picks the wrong language for short phrases.
-- **Add another language pack:** download a pack from https://huggingface.co/TelegramMessenger/TinyASR/tree/main/models, unzip it (`gunzip fa.tzf.gz`), put the `.tzf` file in `~/.config/ghostwriter/models/`, set `"model"` to its name without `.tzf` and `"language"` to a language it contains, and restart. Files in that folder win over the ones bundled with the app. Only `en-fa` and `fa` were tried; other packs are untested.
-
-### Good to know
-- The whole recording is transcribed after you release; there is no live text.
-- Silence and taps under half a second insert nothing. A recording ends by itself after 5 minutes.
-- The system's default microphone is used.
-- Text is inserted only after you let go of Ctrl, Shift, Alt and Super. On Linux it goes in through the clipboard (Shift+Insert) and your clipboard is put back; if inserting fails, the text stays on the clipboard.
-- Dictation uses no network and no API key. The rewrite hotkey still sends your text to the online provider you configured.
-- Licence: builds with dictation are distributed under GPL-3.0 (see README, License, and `THIRD-PARTY-NOTICES.md`).
-
-### Dictation troubleshooting
-- **Nothing happens:** check `"enabled": true`, valid JSON, and that you restarted. Run GhostWriter from a terminal to read the log.
-- **"Dictation is off: could not register …":** another app owns the shortcut. `Ctrl+Space` often switches the input source on macOS and in some IBus setups on Linux. Free that shortcut or choose another `dictation.hotkey` and restart.
-- **"config.json: invalid JSON syntax":** GhostWriter ran on defaults and left your file alone. Fix it and restart.
-- **Microphone errors (not found, permission denied, disconnected):** connect a microphone and make it the default input. On macOS allow GhostWriter under Privacy & Security → Microphone. No restart needed.
-- **"Dictation model file … not found":** put the model in `~/.config/ghostwriter/models/` or, if you build from source, run `npm run fetch-models` and rebuild.
-- **Wayland:** not supported. Use an X11 session.
-- **macOS and Windows:** untested.
 
 ## Troubleshooting
 
-### App quit unexpectedly on macOS
-This usually means missing accessibility permissions:
-1. Go to **System Settings → Privacy & Security → Accessibility**
-2. Find GhostWriter in the list and enable it
-3. You may also need to enable **Input Monitoring**
-4. Restart GhostWriter
+- **Rewrite doesn't run.** Check the shortcut shown in **Rewrite** and the active profile in **Providers**. Use **Test connection** to check the model, key, endpoint, and network or proxy before trying again. A local OpenAI-compatible server is also an option if it accepts the API requests GhostWriter sends; rewrite needs a reachable endpoint, while dictation does not.
+- **Rewrite can't copy or paste on macOS.** Check that GhostWriter is allowed under System Settings → Privacy & Security → Accessibility. For microphone access, check Privacy & Security → Microphone.
+- **Shortcut is taken.** `Ctrl+Space` may switch the input source on macOS or in some IBus setups. Free the combination in the other app or record another one and click **Save settings**.
+- **Dictation doesn't record.** Check that **Enable offline dictation** is saved and you're using the displayed shortcut. Connect a microphone and choose it as the system's default input. Try again after granting any required permissions.
+- **Pack isn't listed or can't be loaded.** Verify that the unpacked file ends in `.tzf` and is in the `models` subfolder, then reopen Settings. For source builds with missing bundled models, run `npm run fetch-models` before rebuilding.
+- **Nothing works on a Wayland session.** Use an X11/Xorg session instead.
 
-### No text transformation happening
-Check these:
-1. Is GhostWriter running? (Look for the icon in your menu bar)
-2. Did you press the correct hotkey?
-3. Is text actually selected when you press the hotkey?
-4. Do you have an internet connection? (Required for API calls)
-5. Check the app logs: Run GhostWriter from Terminal to see output
-
-### API Key Issues
-- Verify your API key is correct for the provider you're using
-- Check you have credits/balance in your provider account
-- If using a custom `api_base_url`, make sure it's set correctly (e.g., `https://opencode.ai/zen/v1/chat/completions`)
-- The key is stored encrypted in your config file:
-  - **macOS**: `~/.config/ghostwriter/config.json`
-  - **Linux**: `~/.config/ghostwriter/config.json`
-  - **Windows**: `%APPDATA%\ghostwriter\config.json`
-- To reset: delete the config file and restart the app
-- **Auto-encryption**: You can set `"api_key"` to your raw key in the config file — GhostWriter will encrypt it on startup and clear the plain-text field automatically
-
-### Performance
-- First request may be slower (API initialization)
-- Subsequent requests are faster
-- Typical response time: 1-3 seconds depending on model and text length
-
-## Privacy & Security
-
-- **Your API key stays local**: Encrypted and stored only on your machine
-- **No data collection**: GhostWriter doesn't track usage or collect analytics
-- **Provider choice**: Text is sent to the API provider you configure (OpenRouter, Google Gemini, or OpenCode Zen)
-- **No logging**: Your text and API key are never logged or stored beyond memory
-- **Dictation is offline**: speech recognition runs on your computer. Audio stays in memory while you hold the key and is never saved; nothing is sent anywhere. This applies to dictation only, the rewrite hotkey above still calls an online provider
-- **Open source**: Inspect the code at https://github.com/arvinmoj/GhostWriter
-
-> **Note**: Big Pickle's free tier on OpenCode Zen may use data for model improvement. Use OpenRouter or paid Zen models if this is a concern.
-
-## File Locations
-
-### Configuration
-- **Config file**:
-  - macOS: `~/.config/ghostwriter/config.json`
-  - Linux: `~/.config/ghostwriter/config.json`
-  - Windows: `%APPDATA%\ghostwriter\config.json`
-- **Instructions directory**:
-  - macOS: `~/.config/ghostwriter/instructions/`
-  - Linux: `~/.config/ghostwriter/instructions/`
-  - Windows: `%APPDATA%\ghostwriter\instructions\`
-- **Dictation models** (optional, your own packs): `~/.config/ghostwriter/models/` (Windows: `%USERPROFILE%\.config\ghostwriter\models\`)
-- **Default instruction**:
-  - macOS: `~/.config/ghostwriter/instructions/default.md`
-  - Linux: `~/.config/ghostwriter/instructions/default.md`
-  - Windows: `%APPDATA%\ghostwriter\instructions\default.md`
-
-### Application
-- **Binary**: `/Applications/GhostWriter.app/Contents/MacOS/ghostwriter` (if installed via DMG)
-- **Logs**: Run from Terminal to see real-time output
-- **Config file location**:
-  - macOS: `~/.config/ghostwriter/`
-  - Linux: `~/.config/ghostwriter/`
-  - Windows: `%APPDATA%\ghostwriter\`
-
-## Advanced Usage
-
-### Reloading Configuration
-GhostWriter does **not** watch for file changes automatically. After editing the config file or switching instruction files, restart GhostWriter for the changes to take effect.
-
-### Multiple Instruction Files
-Create multiple `.md` files and switch between them by updating the `instruction_file` path in your config.
-
-### Custom Models
-Change the model in your config:
-```json
-{
-  "model": "big-pickle"
-}
-```
-For OpenCode Zen (set `api_base_url` to `https://opencode.ai/zen/v1/chat/completions`):
-- `big-pickle` — **Free**, 200K context, excellent coding agent
-- `deepseek-v4-flash-free` — Free model
-- `mimo-v2.5-free` — Free model
-- `nemotron-3-ultra-free` — Free model
-
-For Google Gemini (set `provider: "google"`, no `api_base_url` needed):
-- `gemini-2.5-flash` — Fast, free tier (10-15 RPM)
-- `gemini-2.5-pro` — Most capable Google model
-- `gemini-2.0-flash-lite` — Ultra-cheap (deprecated, may return 429)
-
-For OpenRouter (no `api_base_url` needed — uses default):
-- `openai/gpt-4o` (most capable)
-- `openai/gpt-4o-mini` (fast & cheap, default)
-- `anthropic/claude-sonnet-4` (excellent for writing)
-- `meta-llama/llama-3.1-70b-instruct` (open source option)
-
-### Custom API Base URL
-GhostWriter can connect to any OpenAI-compatible API endpoint. Set `api_base_url` in your config to override the default OpenRouter URL:
-
-```json
-{
-  "api_base_url": "https://opencode.ai/zen/v1/chat/completions"
-}
-```
-
-This enables using providers like OpenCode Zen with free models. Leave as `null` or omit to use the default OpenRouter endpoint.
-
-### Proxy Configuration
-GhostWriter can route API requests (to any provider) through an HTTP or SOCKS proxy. Set the `proxy_url` field in your config:
-```json
-{
-  "proxy_url": "http://127.0.0.1:8080"
-}
-```
-Supported protocols:
-- `http://` - HTTP proxy
-- `https://` - HTTPS proxy
-- `socks5://` - SOCKS5 proxy
-
-Omit or set to `null` to connect directly without a proxy.
-
-## Frequently Asked Questions
-
-**Q: Does GhostWriter work offline?**
-A: The rewrite hotkey does not: it needs an internet connection to reach the configured AI provider's API. Dictation (Step 5) does work offline.
-
-**Q: Is there a usage cost?**
-A: It depends on your provider. OpenRouter charges per-token based on the model. Google Gemini has a free tier with rate limits (~10-15 RPM). OpenCode Zen has free models (Big Pickle, DeepSeek V4 Flash Free) as well as paid options.
-
-**Q: Can I use local models instead?**
-A: Not for rewriting in this version - it requires an API connection to OpenRouter, Google Gemini, or OpenCode Zen. (Offline speech to text, Step 5, is separate.)
-
-**Q: What's Big Pickle?**
-A: Big Pickle is a free AI model available through OpenCode Zen. It has a 200K context window and is optimized for coding tasks. It's free for a limited time while the OpenCode team collects feedback.
-
-**Q: What happens if I select a lot of text?**
-A: There's a practical limit based on the model's context window (typically 8K-32K tokens). Very large selections may be truncated.
-
-**Q: Does it work in password fields or secure inputs?**
-A: No, for security reasons it cannot access text in secure input fields.
-
-**Q: How do I quit GhostWriter?**
-A: Right-click the menu bar icon and select "Quit", or run `pkill -f ghostwriter` in Terminal.
-
-## Getting Help
-
-If you encounter issues:
-1. Check the troubleshooting section above
-2. Run GhostWriter from Terminal to see error output
-3. Visit the GitHub repository: https://github.com/arvinmoj/GhostWriter
-4. Ensure you have the latest version
-
-Happy writing!
+If the problem persists, run GhostWriter from a terminal to see errors and report the issue at [GitHub Issues](https://github.com/arvinmoj/GhostWriter/issues). Don't post your API key or config file.

@@ -38,6 +38,15 @@ attribution.
 `tinylid.bin` contains a Whisper-tiny encoder. Whisper
 (https://github.com/openai/whisper) is MIT licensed, Copyright (c) 2022 OpenAI.
 
+## TinyASR models downloaded on request
+
+These are not shipped with GhostWriter. When you choose a language in Settings,
+the app downloads its pack from https://huggingface.co/TelegramMessenger/TinyASR,
+revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239`, and decompresses it. That
+revision is published under Apache-2.0
+(https://www.apache.org/licenses/LICENSE-2.0). According to its authors, the
+models were trained primarily on YODAS v3, credited as above.
+
 ## Silero VAD: `silero_vad.onnx`
 
 MIT, Copyright (c) 2020-present Silero Team.
